@@ -92,6 +92,9 @@ class PengunjungApiController extends Controller
                 'username' => $pengunjung->username,
                 'no_hp' => $pengunjung->no_hp,
                 'alamat' => $pengunjung->alamat,
+                'token' => $pengunjung
+                    ->createToken('nexpool-mobile', ['notifications:read'])
+                    ->plainTextToken,
             ],
         ], 200);
     }

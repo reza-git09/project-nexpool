@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\HargaTiket;
+use App\Models\KolamRenang;
+use App\Models\Notifikasi;
 use App\Models\Promo;
 use App\Models\RescheduleRequest;
 use App\Models\Reservasi;
@@ -11,8 +13,10 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ReservasiApiController extends Controller
 {
@@ -234,6 +238,27 @@ class ReservasiApiController extends Controller
                 'potongan_promo' => $potonganPromo,
                 'status_reservasi' => 'Menunggu',
             ]);
+
+            try {
+                $namaKolam = KolamRenang::query()
+                    ->where('pool_id', $reservasi->pool_id)
+                    ->value('nama_kolam') ?? 'kolam renang';
+
+                Notifikasi::buat([
+                    'no_hp' => $reservasi->no_hp,
+                    'pool_id' => $reservasi->pool_id,
+                    'jenis' => 'reservasi_dibuat',
+                    'judul' => 'Reservasi Dibuat',
+                    'isi' => "Reservasi {$reservasi->kode_reservasi} di {$namaKolam} dibuat. Selesaikan pembayaran dalam 5 menit.",
+                    'referensi' => $reservasi->kode_reservasi,
+                    'dedupe_key' => "reservasi_dibuat:{$reservasi->kode_reservasi}",
+                ]);
+            } catch (Throwable $exception) {
+                Log::error('Gagal menyiapkan notifikasi reservasi.', [
+                    'kode_reservasi' => $reservasi->kode_reservasi,
+                    'message' => $exception->getMessage(),
+                ]);
+            }
 
             return response()->json([
                 'success' => true,

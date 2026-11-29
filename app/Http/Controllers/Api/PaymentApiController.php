@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notifikasi;
 use App\Models\RescheduleRequest;
 use App\Models\Reservasi;
 use Illuminate\Http\JsonResponse;
@@ -813,6 +814,44 @@ class PaymentApiController extends Controller
 
             $lockedReservation->forceFill($attributes)->save();
         });
+
+        try {
+            $reservation->refresh();
+            $notification = match ($reservation->status_pembayaran) {
+                'paid' => [
+                    'jenis' => 'pembayaran_berhasil',
+                    'judul' => 'Pembayaran Berhasil',
+                    'isi' => 'Pembayaran Rp'.number_format(
+                        (int) round((float) $reservation->total_harga),
+                        0,
+                        ',',
+                        '.',
+                    )." untuk reservasi {$reservation->kode_reservasi} berhasil. Tiket Anda sudah tersedia.",
+                    'dedupe_key' => "pembayaran_berhasil:{$reservation->kode_reservasi}",
+                ],
+                'expired', 'failed', 'cancelled' => [
+                    'jenis' => 'pembayaran_gagal',
+                    'judul' => 'Pembayaran Gagal',
+                    'isi' => "Pembayaran reservasi {$reservation->kode_reservasi} kedaluwarsa atau gagal. Silakan pesan ulang.",
+                    'dedupe_key' => "pembayaran_gagal:{$reservation->kode_reservasi}",
+                ],
+                default => null,
+            };
+
+            if ($notification !== null) {
+                Notifikasi::buat([
+                    ...$notification,
+                    'no_hp' => $reservation->no_hp,
+                    'pool_id' => $reservation->pool_id,
+                    'referensi' => $reservation->kode_reservasi,
+                ]);
+            }
+        } catch (\Throwable $exception) {
+            Log::error('Gagal menyiapkan notifikasi pembayaran.', [
+                'kode_reservasi' => $reservation->kode_reservasi,
+                'message' => $exception->getMessage(),
+            ]);
+        }
     }
 
     /**

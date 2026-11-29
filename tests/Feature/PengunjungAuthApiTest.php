@@ -41,6 +41,17 @@ class PengunjungAuthApiTest extends TestCase
             $table->timestamp('used_at')->nullable();
             $table->timestamps();
         });
+
+        Schema::create('personal_access_tokens', function (Blueprint $table): void {
+            $table->id();
+            $table->morphs('tokenable');
+            $table->text('name');
+            $table->string('token', 64)->unique();
+            $table->text('abilities')->nullable();
+            $table->timestamp('last_used_at')->nullable();
+            $table->timestamp('expires_at')->nullable()->index();
+            $table->timestamps();
+        });
     }
 
     public function test_registration_creates_an_account_without_username_or_address(): void
@@ -89,6 +100,20 @@ class PengunjungAuthApiTest extends TestCase
             'password' => 'password123',
         ])->assertOk()
             ->assertJsonPath('data.nama', 'Rina Putri');
+    }
+
+    public function test_login_returns_a_notifications_token(): void
+    {
+        $this->createPengunjung('Rina Putri', 'rina@example.test', '628123456789', 'password123');
+
+        $response = $this->postJson('/api/login', [
+            'login' => 'rina@example.test',
+            'password' => 'password123',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['data' => ['token']]);
+        $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 
     public function test_login_does_not_accept_a_full_name_as_an_identifier(): void

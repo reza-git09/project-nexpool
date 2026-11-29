@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\FasilitasApiController;
 use App\Http\Controllers\Api\HargaTiketApiController;
 use App\Http\Controllers\Api\KolamRenangApiController;
+use App\Http\Controllers\Api\NotifikasiApiController;
 use App\Http\Controllers\Api\OtpApiController;
 use App\Http\Controllers\Api\PaymentApiController;
 use App\Http\Controllers\Api\PengunjungApiController;
@@ -73,6 +74,7 @@ Route::get('/fasilitas/{id}', [FasilitasApiController::class, 'show']);
 // PROMO (diisi lewat admin, tampil di aplikasi)
 // =========================================================
 Route::get('/promo', [PromoApiController::class, 'index']);
+Route::get('/notifikasi', [NotifikasiApiController::class, 'index']);
 
 // =========================================================
 // REVIEW

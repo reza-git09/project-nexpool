@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KolamRenang;
+use App\Models\Notifikasi;
 use App\Models\Promo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PromoController extends Controller
 {
@@ -56,7 +60,7 @@ class PromoController extends Controller
             'tanggal_selesai.after' => 'Tanggal Selesai harus minimal 1 hari setelah Tanggal Mulai.',
         ]);
 
-        Promo::create([
+        $promo = Promo::create([
             'pool_id' => session('admin_pool_id'),
             'nama_promo' => $request->nama_promo,
             'deskripsi' => $request->deskripsi,
@@ -66,6 +70,27 @@ class PromoController extends Controller
             'tanggal_selesai' => $request->tanggal_selesai,
             'status' => true,
         ]);
+
+        try {
+            $namaKolam = KolamRenang::query()
+                ->where('pool_id', $promo->pool_id)
+                ->value('nama_kolam') ?? 'kolam renang';
+
+            Notifikasi::buat([
+                'no_hp' => null,
+                'pool_id' => $promo->pool_id,
+                'jenis' => 'promo_baru',
+                'judul' => 'Promo Baru',
+                'isi' => "Promo {$promo->nama_promo} di {$namaKolam} sudah tersedia.",
+                'referensi' => (string) $promo->getKey(),
+                'dedupe_key' => "promo_baru:{$promo->getKey()}",
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Gagal menyiapkan notifikasi promo baru.', [
+                'promo_id' => $promo->getKey(),
+                'message' => $exception->getMessage(),
+            ]);
+        }
 
         return redirect()
             ->route('promo.index')

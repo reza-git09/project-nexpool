@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KolamRenang;
+use App\Models\Notifikasi;
+use App\Models\Reservasi;
 use App\Models\Review;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ReviewController extends Controller
 {
@@ -64,6 +69,33 @@ class ReviewController extends Controller
             'balasan_admin' => $request->balasan_admin,
             'status' => 'Dibalas',
         ]);
+
+        try {
+            $reservasi = Reservasi::query()
+                ->where('midtrans_order_id', $review->reservation_order_id)
+                ->first();
+
+            if ($reservasi !== null && filled($reservasi->no_hp)) {
+                $namaKolam = KolamRenang::query()
+                    ->where('pool_id', $review->pool_id)
+                    ->value('nama_kolam') ?? 'kolam renang';
+
+                Notifikasi::buat([
+                    'no_hp' => $reservasi->no_hp,
+                    'pool_id' => $review->pool_id,
+                    'jenis' => 'ulasan_dibalas',
+                    'judul' => 'Ulasanmu Dibalas',
+                    'isi' => "Admin {$namaKolam} membalas ulasan Anda.",
+                    'referensi' => (string) $review->getKey(),
+                    'dedupe_key' => 'ulasan_dibalas:'.$review->getKey().':'.md5($review->balasan_admin),
+                ]);
+            }
+        } catch (Throwable $exception) {
+            Log::error('Gagal menyiapkan notifikasi balasan ulasan.', [
+                'review_id' => $review->getKey(),
+                'message' => $exception->getMessage(),
+            ]);
+        }
 
         return redirect()
             ->route('review.index')
