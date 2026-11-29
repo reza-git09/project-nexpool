@@ -215,10 +215,10 @@
                                     data-amount="Rp {{ number_format((float) $withdrawal->amount, 2, ',', '.') }}"
                                     data-status="{{ $withdrawal->status_label }}"
                                     @if ($withdrawal->status === \App\Models\PenarikanSaldo::STATUS_PROSES)
-                                        data-proof-upload-url="{{ route('admin.master.penarikan-saldo.proof', $withdrawal) }}"
+                                        data-proof-upload-url="{{ route('admin.master.penarikan-saldo.proof', $withdrawal, false) }}"
                                     @endif
                                     @if ($withdrawal->transfer_proof_path)
-                                        data-proof-show-url="{{ route('admin.master.penarikan-saldo.proof.show', $withdrawal) }}"
+                                        data-proof-show-url="{{ route('admin.master.penarikan-saldo.proof.show', $withdrawal, false) }}"
                                     @endif
                                 >
                                     <i class="fa-regular fa-eye" aria-hidden="true"></i> Lihat
@@ -414,9 +414,47 @@
         }
     });
 
-    detailProofForm.addEventListener('submit', () => {
+    detailProofForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
         detailProofButton.disabled = true;
         detailProofButton.textContent = 'Mengirim...';
+
+        try {
+            const pageResponse = await fetch(window.location.href, {
+                cache: 'no-store',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'text/html' }
+            });
+            const currentUrl = new URL(window.location.href);
+            const refreshedUrl = new URL(pageResponse.url, currentUrl);
+
+            if (pageResponse.redirected && refreshedUrl.pathname !== currentUrl.pathname) {
+                window.location.assign(refreshedUrl.href);
+                return;
+            }
+
+            if (!pageResponse.ok) {
+                throw new Error('Sesi tidak dapat diperbarui. Muat ulang halaman lalu coba lagi.');
+            }
+
+            const page = new DOMParser().parseFromString(await pageResponse.text(), 'text/html');
+            const freshToken = page.querySelector('input[name="_token"]')?.value;
+            const tokenInput = detailProofForm.querySelector('input[name="_token"]');
+
+            if (!freshToken || !tokenInput) {
+                throw new Error('Sesi login berakhir. Silakan masuk kembali sebelum mengirim bukti.');
+            }
+
+            tokenInput.value = freshToken;
+            detailProofForm.submit();
+        } catch (error) {
+            detailProofButton.disabled = false;
+            detailProofButton.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim';
+            const errorMessage = error instanceof Error
+                ? error.message
+                : 'Bukti transfer gagal dikirim. Silakan coba lagi.';
+            window.alert(errorMessage || 'Bukti transfer gagal dikirim. Silakan coba lagi.');
+        }
     });
 </script>
 @endpush

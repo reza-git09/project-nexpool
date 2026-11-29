@@ -329,6 +329,7 @@
             year: 'numeric',
             timeZone: 'Asia/Jakarta'
         });
+        const chartEndpoint = @json(route('admin.master.dashboard.grafik-pendapatan', [], false));
         let chart;
 
         async function updateChart() {
@@ -336,7 +337,8 @@
                 pool_id: poolSelect.value,
                 periode: periodSelect.value
             });
-            const response = await fetch(`{{ route('admin.master.dashboard.grafik-pendapatan') }}?${params}`, {
+            const response = await fetch(`${chartEndpoint}?${params}`, {
+                credentials: 'same-origin',
                 headers: { 'Accept': 'application/json' }
             });
             if (!response.ok) {

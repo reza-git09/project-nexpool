@@ -73,6 +73,17 @@ class AdminMasterDashboardRevenueTest extends TestCase
         $this->assertStringNotContainsString('Pendapatan Platform', $view->render());
     }
 
+    public function test_dashboard_uses_a_relative_url_for_the_revenue_chart(): void
+    {
+        $view = app(AdminMasterController::class)->index();
+        $html = str_replace('\\/', '/', $view->render());
+
+        $this->assertStringContainsString(
+            'const chartEndpoint = "/admin-master/dashboard/grafik-pendapatan";',
+            $html,
+        );
+    }
+
     public function test_dashboard_chart_reports_ticket_revenue_without_the_admin_fee(): void
     {
         $this->travelTo('2026-11-27 12:00:00');

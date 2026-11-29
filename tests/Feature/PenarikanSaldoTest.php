@@ -417,7 +417,7 @@ class PenarikanSaldoTest extends TestCase
             ->assertSee('Detail')
             ->assertSee('<i class="fa-regular fa-eye" aria-hidden="true"></i> Lihat', false)
             ->assertSee('<span class="status-badge status-terkonfirmasi">Terkonfirmasi</span>', false)
-            ->assertSee(route('admin.master.penarikan-saldo.proof.show', $completed), false);
+            ->assertSee(route('admin.master.penarikan-saldo.proof.show', $completed, false), false);
 
         $this->withSession([
             'admin_id' => 10,
@@ -495,7 +495,7 @@ class PenarikanSaldoTest extends TestCase
     public function test_admin_master_can_view_read_only_withdrawal_details_and_send_proof(): void
     {
         $this->createPoolAdmin();
-        $this->createWithdrawal('pool_01', 'BCA', '1234567890', '500000.00', 1);
+        $withdrawal = $this->createWithdrawal('pool_01', 'BCA', '1234567890', '500000.00', 1);
         $this->createAdminMaster();
 
         $response = $this->withSession([
@@ -524,7 +524,10 @@ class PenarikanSaldoTest extends TestCase
             ->assertSee('<i class="fa-regular fa-eye" aria-hidden="true"></i> Lihat', false)
             ->assertSee('type="file"', false)
             ->assertSee('data-detail-proof-form', false)
-            ->assertSee('data-proof-upload-url=', false)
+            ->assertSee(
+                'data-proof-upload-url="'.route('admin.master.penarikan-saldo.proof', $withdrawal, false).'"',
+                false,
+            )
             ->assertSee('Kirim')
             ->assertDontSee('data-proof-form', false)
             ->assertDontSee('Konfirmasi Pencairan')
