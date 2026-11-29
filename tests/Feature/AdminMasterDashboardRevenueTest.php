@@ -101,6 +101,24 @@ class AdminMasterDashboardRevenueTest extends TestCase
         $this->assertContains(15000, $data['values']);
     }
 
+    public function test_admin_master_chart_route_returns_json(): void
+    {
+        $this->withSession([
+            'admin_id' => 1,
+            'admin_role' => 'admin_master',
+        ])
+            ->get(route('admin.master.dashboard.grafik-pendapatan', ['periode' => '7_hari']))
+            ->assertOk()
+            ->assertJsonStructure([
+                'labels',
+                'values',
+                'total',
+                'has_transactions',
+                'pool_name',
+                'period_name',
+            ]);
+    }
+
     private function createReservation(
         string $status,
         int $total,

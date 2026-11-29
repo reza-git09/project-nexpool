@@ -280,6 +280,15 @@ class AdminApplicationFlowTest extends TestCase
         $response->assertOk()
             ->assertSee('Detail')
             ->assertSee('Kolam A')
+            ->assertSee('data-refresh-csrf', false)
+            ->assertSee(
+                'data-approve-url="'.route('admin.master.applications.approve', $application, false).'"',
+                false,
+            )
+            ->assertSee(
+                'data-reject-url="'.route('admin.master.applications.reject', $application, false).'"',
+                false,
+            )
             ->assertDontSee($application->password_hash)
             ->assertDontSee('strong-password-123')
             ->assertDontSee('password_hash');

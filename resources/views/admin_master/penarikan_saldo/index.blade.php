@@ -153,10 +153,53 @@
     .detail-item-wide { grid-column: 1 / -1; }
     .detail-item dt { margin-bottom: 6px; color: #64748b; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .45px; }
     .detail-item dd { margin: 0; overflow-wrap: anywhere; color: #172033; font-size: 13px; font-weight: 700; }
+    .proof-preview-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 3100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(15, 23, 42, .78);
+        backdrop-filter: blur(4px);
+    }
+    .proof-preview-modal[hidden] { display: none; }
+    .proof-preview-card {
+        display: flex;
+        flex-direction: column;
+        width: min(100%, 1280px);
+        height: min(94vh, 960px);
+        padding: 16px;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+    }
+    .proof-preview-heading {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .proof-preview-heading h2 { margin: 0; color: #172033; font-size: 17px; }
+    .proof-preview-content {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        place-items: center;
+        overflow: auto;
+        border-radius: 10px;
+        background: #f1f5f9;
+    }
+    .proof-preview-image { display: block; width: 100%; height: 100%; object-fit: contain; }
     @media (max-width: 600px) {
         .detail-card { padding: 20px; }
         .detail-list { grid-template-columns: 1fr; }
         .detail-item-wide { grid-column: auto; }
+        .proof-preview-modal { padding: 8px; }
+        .proof-preview-card { width: 100%; height: 96vh; padding: 10px; border-radius: 12px; }
     }
 </style>
 @endpush
@@ -269,8 +312,6 @@
         <a
             class="proof-link detail-proof-link"
             data-detail-proof-link
-            target="_blank"
-            rel="noopener"
             hidden
         >
             <i class="fa-regular fa-eye" aria-hidden="true"></i> Lihat bukti transfer
@@ -280,6 +321,7 @@
             action="#"
             method="POST"
             enctype="multipart/form-data"
+            data-refresh-csrf
             data-detail-proof-form
             hidden
         >
@@ -303,6 +345,33 @@
         </form>
     </div>
 </div>
+<div
+    class="proof-preview-modal"
+    id="proofPreviewModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="proofPreviewTitle"
+    hidden
+>
+    <div class="proof-preview-card">
+        <div class="proof-preview-heading">
+            <h2 id="proofPreviewTitle">Pratinjau Bukti Transfer</h2>
+            <button
+                class="modal-close"
+                type="button"
+                data-close-proof-preview
+                aria-label="Tutup pratinjau"
+            >&times;</button>
+        </div>
+        <div class="proof-preview-content">
+            <img
+                class="proof-preview-image"
+                data-proof-preview-image
+                alt="Bukti transfer pencairan saldo"
+            >
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -313,6 +382,8 @@
     const detailProofButton = detailProofForm.querySelector('button[type="submit"]');
     const detailProofLink = detailModal.querySelector('[data-detail-proof-link]');
     const detailCopyAccountButton = detailModal.querySelector('[data-copy-account]');
+    const proofPreviewModal = document.getElementById('proofPreviewModal');
+    const proofPreviewImage = proofPreviewModal.querySelector('[data-proof-preview-image]');
     const detailFields = {
         pool: detailModal.querySelector('[data-detail-pool]'),
         requester: detailModal.querySelector('[data-detail-requester]'),
@@ -402,6 +473,26 @@
         detailModal.hidden = true;
     };
 
+    const closeProofPreview = () => {
+        proofPreviewModal.hidden = true;
+        proofPreviewImage.removeAttribute('src');
+        detailProofLink.focus();
+    };
+
+    detailProofLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        proofPreviewImage.src = detailProofLink.href;
+        proofPreviewModal.hidden = false;
+        proofPreviewModal.querySelector('[data-close-proof-preview]').focus();
+    });
+
+    proofPreviewModal.querySelector('[data-close-proof-preview]').addEventListener('click', closeProofPreview);
+    proofPreviewModal.addEventListener('click', (event) => {
+        if (event.target === proofPreviewModal) {
+            closeProofPreview();
+        }
+    });
+
     detailModal.querySelector('[data-close-detail]').addEventListener('click', closeDetailModal);
     detailModal.addEventListener('click', (event) => {
         if (event.target === detailModal) {
@@ -409,52 +500,16 @@
         }
     });
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !detailModal.hidden) {
+        if (event.key !== 'Escape') {
+            return;
+        }
+
+        if (!proofPreviewModal.hidden) {
+            closeProofPreview();
+        } else if (!detailModal.hidden) {
             closeDetailModal();
         }
     });
 
-    detailProofForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        detailProofButton.disabled = true;
-        detailProofButton.textContent = 'Mengirim...';
-
-        try {
-            const pageResponse = await fetch(window.location.href, {
-                cache: 'no-store',
-                credentials: 'same-origin',
-                headers: { 'Accept': 'text/html' }
-            });
-            const currentUrl = new URL(window.location.href);
-            const refreshedUrl = new URL(pageResponse.url, currentUrl);
-
-            if (pageResponse.redirected && refreshedUrl.pathname !== currentUrl.pathname) {
-                window.location.assign(refreshedUrl.href);
-                return;
-            }
-
-            if (!pageResponse.ok) {
-                throw new Error('Sesi tidak dapat diperbarui. Muat ulang halaman lalu coba lagi.');
-            }
-
-            const page = new DOMParser().parseFromString(await pageResponse.text(), 'text/html');
-            const freshToken = page.querySelector('input[name="_token"]')?.value;
-            const tokenInput = detailProofForm.querySelector('input[name="_token"]');
-
-            if (!freshToken || !tokenInput) {
-                throw new Error('Sesi login berakhir. Silakan masuk kembali sebelum mengirim bukti.');
-            }
-
-            tokenInput.value = freshToken;
-            detailProofForm.submit();
-        } catch (error) {
-            detailProofButton.disabled = false;
-            detailProofButton.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim';
-            const errorMessage = error instanceof Error
-                ? error.message
-                : 'Bukti transfer gagal dikirim. Silakan coba lagi.';
-            window.alert(errorMessage || 'Bukti transfer gagal dikirim. Silakan coba lagi.');
-        }
-    });
 </script>
 @endpush

@@ -417,6 +417,8 @@ class PenarikanSaldoTest extends TestCase
             ->assertSee('Detail')
             ->assertSee('<i class="fa-regular fa-eye" aria-hidden="true"></i> Lihat', false)
             ->assertSee('<span class="status-badge status-terkonfirmasi">Terkonfirmasi</span>', false)
+            ->assertSee('id="proofPreviewModal"', false)
+            ->assertSee('data-proof-preview-image', false)
             ->assertSee(route('admin.master.penarikan-saldo.proof.show', $completed, false), false);
 
         $this->withSession([
@@ -524,6 +526,7 @@ class PenarikanSaldoTest extends TestCase
             ->assertSee('<i class="fa-regular fa-eye" aria-hidden="true"></i> Lihat', false)
             ->assertSee('type="file"', false)
             ->assertSee('data-detail-proof-form', false)
+            ->assertSee('data-refresh-csrf', false)
             ->assertSee(
                 'data-proof-upload-url="'.route('admin.master.penarikan-saldo.proof', $withdrawal, false).'"',
                 false,

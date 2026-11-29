@@ -377,6 +377,65 @@
 
     </main>
 
+    <script>
+        document.addEventListener('submit', async (event) => {
+            if (event.defaultPrevented) {
+                return;
+            }
+
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-refresh-csrf')) {
+                return;
+            }
+
+            event.preventDefault();
+            if (form.dataset.csrfRefreshPending === 'true') {
+                return;
+            }
+            form.dataset.csrfRefreshPending = 'true';
+
+            try {
+                const pageResponse = await fetch(window.location.href, {
+                    cache: 'no-store',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'text/html' }
+                });
+                const currentUrl = new URL(window.location.href);
+                const refreshedUrl = new URL(pageResponse.url, currentUrl);
+
+                if (
+                    pageResponse.redirected
+                    && refreshedUrl.origin === currentUrl.origin
+                    && refreshedUrl.pathname !== currentUrl.pathname
+                ) {
+                    window.location.assign(refreshedUrl.href);
+                    return;
+                }
+
+                if (!pageResponse.ok) {
+                    throw new Error(`Sesi tidak dapat diperbarui (HTTP ${pageResponse.status}). Muat ulang halaman lalu coba lagi.`);
+                }
+
+                const page = new DOMParser().parseFromString(await pageResponse.text(), 'text/html');
+                const freshToken = page.querySelector('input[name="_token"]')?.value;
+                const tokenInput = form.querySelector('input[name="_token"]');
+
+                if (!freshToken || !tokenInput) {
+                    throw new Error('Sesi login berakhir. Silakan masuk kembali sebelum mengirim.');
+                }
+
+                tokenInput.value = freshToken;
+                form.submit();
+            } catch (error) {
+                delete form.dataset.csrfRefreshPending;
+                const errorMessage = error instanceof Error
+                    ? error.message
+                    : 'Permintaan gagal dikirim. Silakan coba lagi.';
+                window.alert(errorMessage);
+            }
+        });
+    </script>
+
     @stack('scripts')
 
 </body>

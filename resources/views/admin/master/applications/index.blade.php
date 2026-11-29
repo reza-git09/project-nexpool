@@ -129,8 +129,8 @@
                                     data-submitted="{{ $application->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}"
                                     data-status="{{ $application->status_label }}"
                                     data-reason="{{ $application->rejection_reason }}"
-                                    data-approve-url="{{ route('admin.master.applications.approve', $application) }}"
-                                    data-reject-url="{{ route('admin.master.applications.reject', $application) }}"
+                                    data-approve-url="{{ route('admin.master.applications.approve', $application, false) }}"
+                                    data-reject-url="{{ route('admin.master.applications.reject', $application, false) }}"
                                     data-pending="{{ $application->status === 'pending' ? '1' : '0' }}"
                                     onclick="openApplicationDetail(this)"
                                 >Detail</button>
@@ -165,7 +165,7 @@
             </dl>
 
             <div id="pendingActions" class="modal-actions" hidden>
-                <form id="approveForm" method="POST" onsubmit="return confirmApproval()">
+                <form id="approveForm" method="POST" data-refresh-csrf onsubmit="return confirmApproval()">
                     @csrf
                     <button type="submit" class="btn-approve"><i class="fa-solid fa-check"></i> Terima</button>
                 </form>
@@ -173,7 +173,7 @@
             </div>
 
             <div id="rejectPanel" class="reject-panel" hidden>
-                <form id="rejectForm" method="POST">
+                <form id="rejectForm" method="POST" data-refresh-csrf>
                     @csrf
                     <label for="rejection_reason">Alasan penolakan</label>
                     <textarea id="rejection_reason" name="rejection_reason" required minlength="10" maxlength="500" placeholder="Tuliskan alasan penolakan (minimal 10 karakter)."></textarea>

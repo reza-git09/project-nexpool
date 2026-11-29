@@ -341,8 +341,17 @@
                 credentials: 'same-origin',
                 headers: { 'Accept': 'application/json' }
             });
+            if (response.redirected) {
+                const currentUrl = new URL(window.location.href);
+                const responseUrl = new URL(response.url, currentUrl);
+                if (responseUrl.origin === currentUrl.origin && responseUrl.pathname !== currentUrl.pathname) {
+                    window.location.assign(responseUrl.href);
+                    return;
+                }
+            }
             if (!response.ok) {
-                throw new Error('Grafik pendapatan gagal dimuat.');
+                console.error(`Grafik pendapatan gagal dimuat (HTTP ${response.status}).`);
+                throw new Error(`Grafik pendapatan gagal dimuat (HTTP ${response.status}).`);
             }
 
             const data = await response.json();
