@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class AdminMasterController extends Controller
 {
@@ -87,6 +88,7 @@ class AdminMasterController extends Controller
         ]);
 
         $timezone = 'Asia/Jakarta';
+        $appTimezone = config('app.timezone', 'UTC');
         $today = Carbon::now($timezone)->startOfDay();
         $start = match ($validated['periode']) {
             '7_hari' => $today->copy()->subDays(6),
@@ -95,44 +97,77 @@ class AdminMasterController extends Controller
         };
         $endExclusive = $today->copy()->addDay();
 
-        $effectiveAt = "CASE WHEN status_pembayaran = 'paid' AND paid_at IS NOT NULL
-            THEN paid_at ELSE created_at END";
-        $dateExpression = match (DB::connection()->getDriverName()) {
-            'mysql', 'mariadb' => "DATE(CONVERT_TZ(($effectiveAt), @@session.time_zone, '+07:00'))",
-            'sqlite' => "DATE(($effectiveAt), '+7 hours')",
-            'pgsql' => "CAST((($effectiveAt) AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta') AS DATE)",
-            default => throw new \LogicException('Database driver tidak didukung untuk grafik pendapatan.'),
-        };
+        // Batas waktu dalam zona waktu aplikasi (sama dengan zona waktu saat data disimpan).
+        $startApp = $start->copy()->setTimezone($appTimezone);
+        $endApp = $endExclusive->copy()->setTimezone($appTimezone);
 
+        $table = (new Reservasi())->getTable();
+        $hasPaidAt = Schema::hasColumn($table, 'paid_at');
+
+        // Tanggal pendapatan = waktu pembayaran (paid_at) kalau ada, kalau tidak waktu dibuat.
+        // Pengelompokan per hari dilakukan di PHP supaya tidak bergantung pada fungsi SQL
+        // khusus MySQL/MariaDB (CONVERT_TZ, GROUP BY) yang berbeda antar server.
         $query = Reservasi::query()
             ->where('status_pembayaran', 'paid')
-            ->whereRaw("$dateExpression >= ?", [$start->toDateString()])
-            ->whereRaw("$dateExpression < ?", [$endExclusive->toDateString()]);
+            ->where(function ($range) use ($hasPaidAt, $startApp, $endApp) {
+                if ($hasPaidAt) {
+                    $range->where(function ($paid) use ($startApp, $endApp) {
+                        $paid->whereNotNull('paid_at')
+                            ->where('paid_at', '>=', $startApp)
+                            ->where('paid_at', '<', $endApp);
+                    })->orWhere(function ($unpaidDate) use ($startApp, $endApp) {
+                        $unpaidDate->whereNull('paid_at')
+                            ->where('created_at', '>=', $startApp)
+                            ->where('created_at', '<', $endApp);
+                    });
+
+                    return;
+                }
+
+                $range->where('created_at', '>=', $startApp)
+                    ->where('created_at', '<', $endApp);
+            });
 
         if (! empty($validated['pool_id'])) {
             $query->where('pool_id', $validated['pool_id']);
         }
 
-        $ticketRevenueExpression = 'total_harga - admin_fee';
-        $total = (float) (clone $query)
-            ->selectRaw("COALESCE(SUM($ticketRevenueExpression), 0) as pendapatan")
-            ->value('pendapatan');
-        $aggregates = $query
-            ->selectRaw("$dateExpression as tanggal, COALESCE(SUM($ticketRevenueExpression), 0) as pendapatan")
-            ->groupByRaw($dateExpression)
-            ->orderBy('tanggal')
-            ->get()
-            ->keyBy('tanggal');
+        $columns = ['total_harga', 'admin_fee', 'created_at'];
+        if ($hasPaidAt) {
+            $columns[] = 'paid_at';
+        }
+
+        $perDay = [];
+        $total = 0.0;
+        $hasTransactions = false;
+
+        foreach ($query->get($columns) as $row) {
+            $rawDate = $hasPaidAt && $row->getRawOriginal('paid_at') !== null
+                ? $row->getRawOriginal('paid_at')
+                : $row->getRawOriginal('created_at');
+
+            if ($rawDate === null) {
+                continue;
+            }
+
+            $key = Carbon::parse($rawDate, $appTimezone)
+                ->setTimezone($timezone)
+                ->toDateString();
+            $amount = (float) ($row->total_harga ?? 0) - (float) ($row->admin_fee ?? 0);
+
+            $perDay[$key] = ($perDay[$key] ?? 0.0) + $amount;
+            $total += $amount;
+            $hasTransactions = true;
+        }
 
         $labels = [];
         $values = [];
         for ($date = $start->copy(); $date->lt($endExclusive); $date->addDay()) {
             $key = $date->toDateString();
             $labels[] = $key;
-            $values[] = (float) ($aggregates->get($key)->pendapatan ?? 0);
+            $values[] = (float) ($perDay[$key] ?? 0);
         }
 
-        $hasTransactions = $aggregates->isNotEmpty();
         $poolName = empty($validated['pool_id'])
             ? 'Semua kolam'
             : KolamRenang::where('pool_id', $validated['pool_id'])->value('nama_kolam');
