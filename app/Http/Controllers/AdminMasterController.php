@@ -98,7 +98,7 @@ class AdminMasterController extends Controller
         $effectiveAt = "CASE WHEN status_pembayaran = 'paid' AND paid_at IS NOT NULL
             THEN paid_at ELSE created_at END";
         $dateExpression = match (DB::connection()->getDriverName()) {
-            'mysql' => "DATE(CONVERT_TZ(($effectiveAt), @@session.time_zone, '+07:00'))",
+            'mysql', 'mariadb' => "DATE(CONVERT_TZ(($effectiveAt), @@session.time_zone, '+07:00'))",
             'sqlite' => "DATE(($effectiveAt), '+7 hours')",
             'pgsql' => "CAST((($effectiveAt) AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta') AS DATE)",
             default => throw new \LogicException('Database driver tidak didukung untuk grafik pendapatan.'),
