@@ -59,6 +59,7 @@ class PenarikanSaldoController extends Controller
                 'numeric',
                 'gt:0',
                 'decimal:0,2',
+                'min:10000',
                 'max:50000000',
             ],
         ], [
@@ -68,6 +69,7 @@ class PenarikanSaldoController extends Controller
             'amount.required' => 'Jumlah pencairan wajib diisi.',
             'amount.gt' => 'Jumlah pencairan harus lebih dari nol.',
             'amount.decimal' => 'Jumlah pencairan maksimal memiliki 2 angka desimal.',
+            'amount.min' => 'Minimal jumlah pencairan saldo adalah Rp 10.000.',
             'amount.max' => 'Maksimal jumlah pencairan per pengajuan adalah Rp 50.000.000.',
         ]);
 

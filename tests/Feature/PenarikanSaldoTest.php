@@ -108,8 +108,9 @@ class PenarikanSaldoTest extends TestCase
             ->assertSee('pattern="[0-9]{5,20}"', false)
             ->assertSee('maxlength="20"', false)
             ->assertSee('name="amount"', false)
+            ->assertSee('data-min-amount="10000"', false)
             ->assertSee('data-max-amount="50000000"', false)
-            ->assertSee('Maksimal Rp 50.000.000 per pengajuan; nominal lebih akan dibatasi.')
+            ->assertSee('Minimal Rp 10.000 dan maksimal Rp 50.000.000 per pengajuan; nominal lebih akan dibatasi.')
             ->assertSee('500.000,00')
             ->assertDontSee('700.000,00');
     }
@@ -229,6 +230,53 @@ class PenarikanSaldoTest extends TestCase
         $this->assertDatabaseHas('penarikan_saldos', [
             'pool_id' => 'pool_01',
             'amount' => '50000000.00',
+        ]);
+    }
+
+    public function test_pool_admin_cannot_request_less_than_ten_thousand(): void
+    {
+        $this->createPoolAdmin();
+        $this->createPaidReservation('pool_01', '10000.00');
+
+        $this->withSession([
+            'admin_id' => 1,
+            'admin_pool_id' => 'pool_01',
+        ])
+            ->from(route('penarikan-saldo.index'))
+            ->post(route('penarikan-saldo.store'), [
+                'bank_name' => 'BCA',
+                'account_number' => '1234567890',
+                'amount' => '9999.99',
+            ])
+            ->assertRedirect(route('penarikan-saldo.index'))
+            ->assertSessionHasErrors([
+                'amount' => 'Minimal jumlah pencairan saldo adalah Rp 10.000.',
+            ]);
+
+        $this->assertDatabaseCount('penarikan_saldos', 0);
+    }
+
+    public function test_pool_admin_can_request_exactly_ten_thousand(): void
+    {
+        $this->createPoolAdmin();
+        $this->createPaidReservation('pool_01', '10000.00');
+
+        $this->withSession([
+            'admin_id' => 1,
+            'admin_pool_id' => 'pool_01',
+        ])
+            ->post(route('penarikan-saldo.store'), [
+                'bank_name' => 'BCA',
+                'account_number' => '1234567890',
+                'amount' => '10000',
+            ])
+            ->assertRedirect(route('penarikan-saldo.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('penarikan_saldos', [
+            'pool_id' => 'pool_01',
+            'amount' => '10000.00',
+            'status' => PenarikanSaldo::STATUS_PROSES,
         ]);
     }
 

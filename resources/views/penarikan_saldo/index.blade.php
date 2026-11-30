@@ -305,9 +305,9 @@
             </div>
             <div class="form-group">
                 <label for="amount_display">Jumlah Saldo (Rp)</label>
-                <input id="amount_display" type="text" inputmode="decimal" autocomplete="off" data-max-amount="50000000" value="{{ old('amount') }}" placeholder="Contoh: 20.000" required>
+                <input id="amount_display" type="text" inputmode="decimal" autocomplete="off" data-min-amount="10000" data-max-amount="50000000" value="{{ old('amount') }}" placeholder="Contoh: 20.000" required>
                 <input id="amount" name="amount" type="hidden" value="{{ old('amount') }}">
-                <span class="field-help">Maksimal Rp 50.000.000 per pengajuan; nominal lebih akan dibatasi.</span>
+                <span class="field-help">Minimal Rp 10.000 dan maksimal Rp 50.000.000 per pengajuan; nominal lebih akan dibatasi.</span>
                 @error('amount') <span class="field-error">{{ $message }}</span> @enderror
             </div>
             <div class="modal-actions">
@@ -327,6 +327,7 @@
     const accountNumberInput = document.getElementById('account_number');
     const amountDisplayInput = document.getElementById('amount_display');
     const amountInput = document.getElementById('amount');
+    const minimumWithdrawalAmount = Number(amountDisplayInput.dataset.minAmount);
     const maximumWithdrawalAmount = Number(amountDisplayInput.dataset.maxAmount);
     const proofPreviewModal = document.getElementById('proofPreviewModal');
     const proofImage = proofPreviewModal.querySelector('[data-proof-image]');
@@ -395,9 +396,13 @@
     });
     amountDisplayInput.form.addEventListener('submit', (event) => {
         updateAmount();
-        if (!amountInput.value || Number(amountInput.value) <= 0) {
+        if (!amountInput.value) {
             event.preventDefault();
             amountDisplayInput.setCustomValidity('Masukkan nominal pencairan yang valid.');
+            amountDisplayInput.reportValidity();
+        } else if (Number(amountInput.value) < minimumWithdrawalAmount) {
+            event.preventDefault();
+            amountDisplayInput.setCustomValidity('Minimal jumlah pencairan saldo adalah Rp 10.000.');
             amountDisplayInput.reportValidity();
         } else if (Number(amountInput.value) > maximumWithdrawalAmount) {
             event.preventDefault();
