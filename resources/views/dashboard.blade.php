@@ -101,6 +101,7 @@
         .chart-summary { display:flex; align-items:baseline; gap:8px; margin:-5px 0 8px; }
         .chart-summary strong { font-size:24px; color:#172033; }
         .chart-summary span { font-size:11px; color:#16804f; }
+        .chart-update-status { display:block; min-height:12px; color:#b91c1c; font-size:10px; }
         .chart-filters { display:flex; flex-wrap:wrap; gap:4px; padding:3px; border:1px solid #e8ecf3; border-radius:9px; background:#f8fafc; }
         .chart-filters button { padding:6px 9px; border:0; border-radius:6px; background:transparent; color:#64748b; font-size:10px; font-weight:600; cursor:pointer; }
         .chart-filters button[aria-pressed="true"] { background:#2563eb; color:#fff; box-shadow:0 2px 6px rgba(37,99,235,.2); }
@@ -307,6 +308,7 @@
                                     class="bar-wrapper"
                                     data-chart-day
                                     data-chart-label="{{ $day['label'] }} {{ $day['date'] }}"
+                                    data-chart-date="{{ $day['date_key'] }}"
                                     data-ticket-count-all="{{ $day['total_tiket'] }}"
                                     data-ticket-count-weekday="{{ $day['weekday_total_tiket'] }}"
                                     data-ticket-count-weekend="{{ $day['weekend_total_tiket'] }}"
@@ -319,10 +321,11 @@
                                             style="height: {{ $barHeight }}%"
                                         ></div>
                                     </div>
-                                    <span>{{ $day['label'] }} {{ $day['date'] }}</span>
+                                    <span data-chart-day-label>{{ $day['label'] }} {{ $day['date'] }}</span>
                                 </div>
                             @endforeach
                         </div>
+                        <small class="chart-update-status" data-chart-update-status role="status" aria-live="polite"></small>
                     </section>
 
                     <!-- Reservasi Terbaru -->
@@ -443,10 +446,12 @@
         </section>
     </main>
     <script>
+        const chartDataUrl = @json(route('dashboard.chart-data', [], false));
         const chartFilterButtons = document.querySelectorAll('[data-chart-filter]');
         const chartDays = document.querySelectorAll('[data-chart-day]');
         const chartTotal = document.querySelector('[data-chart-total]');
         const chartPeriod = document.querySelector('[data-chart-period]');
+        const chartUpdateStatus = document.querySelector('[data-chart-update-status]');
         const chartPeriodLabels = {
             all: 'Semua hari',
             weekday: 'Weekday',
@@ -457,46 +462,103 @@
             weekday: 'ticketCountWeekday',
             weekend: 'ticketCountWeekend',
         };
+        let activeChartFilter = 'all';
+        let chartRequestInProgress = false;
+
+        const applyChartFilter = (filter) => {
+            activeChartFilter = filter;
+            const ticketCountAttribute = chartTicketCountAttributes[filter];
+            const ticketCounts = Array.from(
+                chartDays,
+                (day) => Number(day.dataset[ticketCountAttribute]),
+            );
+            const maxTicketCount = Math.max(...ticketCounts, 1);
+            let ticketTotal = 0;
+
+            chartFilterButtons.forEach((filterButton) => {
+                filterButton.setAttribute(
+                    'aria-pressed',
+                    String(filterButton.dataset.chartFilter === filter),
+                );
+            });
+
+            chartDays.forEach((day, index) => {
+                const ticketCount = ticketCounts[index];
+                const bar = day.querySelector('.bar');
+                const barHeight = ticketCount > 0
+                    ? Math.max(8, (ticketCount / maxTicketCount) * 100)
+                    : 0;
+
+                bar.style.height = `${barHeight}%`;
+                if (ticketCount === 0) {
+                    bar.dataset.zero = 'true';
+                } else {
+                    delete bar.dataset.zero;
+                }
+
+                day.title = `${day.dataset.chartLabel}: ${ticketCount} tiket`;
+                ticketTotal += ticketCount;
+            });
+
+            chartTotal.textContent = new Intl.NumberFormat('id-ID').format(ticketTotal);
+            chartPeriod.textContent = chartPeriodLabels[filter];
+        };
+
+        const refreshChart = async () => {
+            if (document.visibilityState !== 'visible' || chartRequestInProgress) {
+                return;
+            }
+
+            chartRequestInProgress = true;
+
+            try {
+                const response = await fetch(chartDataUrl, {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store',
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Permintaan grafik gagal dengan HTTP ${response.status}.`);
+                }
+
+                const chartData = await response.json();
+
+                if (!Array.isArray(chartData.days) || chartData.days.length !== chartDays.length) {
+                    throw new Error('Data grafik yang diterima tidak valid.');
+                }
+
+                chartData.days.forEach((day, index) => {
+                    const chartDay = chartDays[index];
+                    chartDay.dataset.chartDate = day.date;
+                    chartDay.dataset.chartLabel = day.label;
+                    chartDay.dataset.ticketCountAll = String(day.all);
+                    chartDay.dataset.ticketCountWeekday = String(day.weekday);
+                    chartDay.dataset.ticketCountWeekend = String(day.weekend);
+                    chartDay.querySelector('[data-chart-day-label]').textContent = day.label;
+                });
+
+                applyChartFilter(activeChartFilter);
+                chartUpdateStatus.textContent = '';
+            } catch (error) {
+                chartUpdateStatus.textContent = 'Grafik gagal diperbarui. Data terakhir tetap ditampilkan.';
+                console.error('Gagal memperbarui grafik dashboard:', error);
+            } finally {
+                chartRequestInProgress = false;
+            }
+        };
 
         chartFilterButtons.forEach((button) => {
             button.addEventListener('click', () => {
-                const filter = button.dataset.chartFilter;
-                const ticketCountAttribute = chartTicketCountAttributes[filter];
-                const ticketCounts = Array.from(
-                    chartDays,
-                    (day) => Number(day.dataset[ticketCountAttribute]),
-                );
-                const maxTicketCount = Math.max(...ticketCounts, 1);
-                let ticketTotal = 0;
-
-                chartFilterButtons.forEach((filterButton) => {
-                    filterButton.setAttribute(
-                        'aria-pressed',
-                        String(filterButton === button),
-                    );
-                });
-
-                chartDays.forEach((day, index) => {
-                    const ticketCount = ticketCounts[index];
-                    const bar = day.querySelector('.bar');
-                    const barHeight = ticketCount > 0
-                        ? Math.max(8, (ticketCount / maxTicketCount) * 100)
-                        : 0;
-
-                    bar.style.height = `${barHeight}%`;
-                    if (ticketCount === 0) {
-                        bar.dataset.zero = 'true';
-                    } else {
-                        delete bar.dataset.zero;
-                    }
-
-                    day.title = `${day.dataset.chartLabel}: ${ticketCount} tiket`;
-                    ticketTotal += ticketCount;
-                });
-
-                chartTotal.textContent = new Intl.NumberFormat('id-ID').format(ticketTotal);
-                chartPeriod.textContent = chartPeriodLabels[filter];
+                applyChartFilter(button.dataset.chartFilter);
             });
+        });
+
+        window.setInterval(refreshChart, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                refreshChart();
+            }
         });
     </script>
 </body>

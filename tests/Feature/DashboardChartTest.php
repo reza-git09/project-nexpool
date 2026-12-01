@@ -52,40 +52,44 @@ class DashboardChartTest extends TestCase
         });
     }
 
-    public function test_dashboard_chart_filters_real_ticket_sales_by_weekday_and_weekend(): void
+    public function test_dashboard_chart_classifies_ticket_sales_by_booking_day_not_visit_day(): void
     {
         $this->travelTo('2026-11-12 12:00:00');
 
         DB::table('reservasis')->insert([
-            $this->reservation('PAID-WAITING', 'pool_id_01', '2026-12-04', 4, 0, 'Menunggu', 'paid', '2026-11-12 09:00:00'),
-            $this->reservation('WEEKDAY-EARLIER', 'pool_id_01', '2026-11-09', 2, 1, 'Selesai', 'paid', '2026-11-09 09:00:00'),
-            $this->reservation('WEEKEND', 'pool_id_01', '2026-11-07', 1, 2, 'Dikonfirmasi', 'paid', '2026-11-07 09:00:00'),
-            $this->reservation('UNPAID', 'pool_id_01', '2026-11-11', 50, 0, 'Dikonfirmasi', 'pending', '2026-11-11 09:00:00'),
-            $this->reservation('OTHER-POOL', 'pool_id_02', '2026-11-08', 70, 0, 'Menunggu', 'paid', '2026-11-08 09:00:00'),
-            $this->reservation('OUTSIDE-RANGE', 'pool_id_01', '2026-10-31', 80, 0, 'Dikonfirmasi', 'paid', '2026-10-31 09:00:00'),
+            $this->reservation('PAID-WAITING', 'pool_id_01', '2026-12-04', 4, 0, 'Menunggu', 'paid', '2026-11-12 09:00:00', '2026-11-12 09:00:00'),
+            $this->reservation('WEEKDAY-BOOKING-WEEKEND-VISIT', 'pool_id_01', '2026-11-14', 2, 0, 'Selesai', 'paid', '2026-11-09 09:00:00', '2026-11-09 09:00:00'),
+            $this->reservation('WEEKEND-BOOKING-WEEKDAY-VISIT', 'pool_id_01', '2026-11-09', 1, 2, 'Dikonfirmasi', 'paid', '2026-11-07 09:00:00', '2026-11-07 09:00:00'),
+            $this->reservation('UNPAID', 'pool_id_01', '2026-11-11', 50, 0, 'Dikonfirmasi', 'pending', '2026-11-11 09:00:00', '2026-11-11 09:00:00'),
+            $this->reservation('OTHER-POOL', 'pool_id_02', '2026-11-08', 70, 0, 'Menunggu', 'paid', '2026-11-08 09:00:00', '2026-11-08 09:00:00'),
+            $this->reservation('OUTSIDE-RANGE', 'pool_id_01', '2026-10-31', 80, 0, 'Dikonfirmasi', 'paid', '2026-10-31 09:00:00', '2026-10-31 09:00:00'),
             $this->reservation('CREATED-AT-FALLBACK', 'pool_id_01', '2026-11-10', 1, 0, 'Menunggu', 'paid', null, '2026-11-10 09:00:00'),
         ]);
 
         $response = $this->withSession([
             'admin_id' => 1,
+            'admin_role' => 'admin_pool',
             'admin_pool_id' => 'pool_id_01',
         ])->get('/dashboard');
 
         $response->assertOk()
+            ->assertSee('chartDataUrl', false)
+            ->assertSee('grafik-data', false)
+            ->assertSee('setInterval(refreshChart, 5000)', false)
             ->assertSee('data-chart-filter="all"', false)
             ->assertSee('data-chart-filter="weekday"', false)
             ->assertSee('data-chart-filter="weekend"', false)
-            ->assertSee('data-chart-total>11</strong>', false)
+            ->assertSee('data-chart-total>10</strong>', false)
             ->assertSee('data-ticket-count-all="4"', false)
-            ->assertSee('data-ticket-count-weekday="4"', false)
+            ->assertSee('data-ticket-count-weekday="2"', false)
             ->assertSee('data-ticket-count-weekend="3"', false)
             ->assertDontSee('data-ticket-count-all="50"', false)
             ->assertDontSee('data-ticket-count-all="70"', false)
             ->assertDontSee('data-ticket-count-all="80"', false);
 
         $chartDays = $response->getOriginalContent()->getData()['chartDays'];
-        $this->assertSame(11, array_sum(array_column($chartDays, 'total_tiket')));
-        $this->assertSame(8, array_sum(array_column($chartDays, 'weekday_total_tiket')));
+        $this->assertSame(10, array_sum(array_column($chartDays, 'total_tiket')));
+        $this->assertSame(7, array_sum(array_column($chartDays, 'weekday_total_tiket')));
         $this->assertSame(3, array_sum(array_column($chartDays, 'weekend_total_tiket')));
     }
 
@@ -95,6 +99,7 @@ class DashboardChartTest extends TestCase
 
         $response = $this->withSession([
             'admin_id' => 1,
+            'admin_role' => 'admin_pool',
             'admin_pool_id' => 'pool_id_01',
         ])->get('/dashboard');
 
@@ -129,13 +134,15 @@ class DashboardChartTest extends TestCase
 
         $response = $this->withSession([
             'admin_id' => 1,
+            'admin_role' => 'admin_pool',
             'admin_pool_id' => 'pool_id_01',
         ])->get('/dashboard');
 
         $response->assertOk()
             ->assertSee('data-chart-total>3</strong>', false)
             ->assertSee('data-ticket-count-all="3"', false)
-            ->assertSee('data-ticket-count-weekend="3"', false);
+            ->assertSee('data-ticket-count-weekday="3"', false)
+            ->assertDontSee('data-ticket-count-weekend="3"', false);
     }
 
     public function test_dashboard_uses_the_reservation_page_pool_scope_and_only_shows_reschedule_badges(): void
@@ -191,6 +198,7 @@ class DashboardChartTest extends TestCase
 
         $session = [
             'admin_id' => 1,
+            'admin_role' => 'admin_pool',
             'admin_pool_id' => 'pool_id_01',
         ];
         $dashboardResponse = $this->withSession($session)->get('/dashboard');
@@ -216,6 +224,68 @@ class DashboardChartTest extends TestCase
             $dashboardResponse->getOriginalContent()->getData()['totalReservasi'],
             $reservationResponse->getOriginalContent()->getData()['reservasi']->count(),
         );
+    }
+
+    public function test_chart_data_endpoint_refreshes_paid_bookings_for_the_logged_in_pool(): void
+    {
+        $this->travelTo('2026-12-01 12:00:00');
+
+        DB::table('reservasis')->insert([
+            $this->reservation('PAID-WEEKDAY', 'pool_id_01', '2026-12-02', 3, 0, 'Menunggu', 'paid', null, '2026-12-01 09:00:00'),
+            $this->reservation('PAID-WEEKEND', 'pool_id_01', '2026-12-05', 2, 0, 'Menunggu', 'paid', null, '2026-12-01 09:30:00'),
+            $this->reservation('JAKARTA-DATE-BOUNDARY', 'pool_id_01', '2026-12-02', 1, 0, 'Menunggu', 'paid', null, '2026-11-30 20:00:00'),
+            $this->reservation('WIB-WEEKEND-BOUNDARY', 'pool_id_01', '2026-11-23', 1, 0, 'Menunggu', 'paid', null, '2026-11-27 17:00:00'),
+            $this->reservation('UNPAID', 'pool_id_01', '2026-12-02', 40, 0, 'Menunggu', 'pending', null, '2026-12-01 10:00:00'),
+            $this->reservation('OTHER-POOL', 'pool_id_02', '2026-12-05', 70, 0, 'Menunggu', 'paid', null, '2026-12-01 10:30:00'),
+        ]);
+
+        $session = [
+            'admin_id' => 1,
+            'admin_role' => 'admin_pool',
+            'admin_pool_id' => 'pool_id_01',
+        ];
+        $route = route('dashboard.chart-data');
+        $firstResponse = $this->withSession($session)->getJson($route);
+
+        $firstResponse->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('total_tickets', 7)
+            ->assertJsonPath('days.6.date', '2026-12-01')
+            ->assertJsonPath('days.6.all', 6)
+            ->assertJsonPath('days.6.weekday', 6)
+            ->assertJsonPath('days.6.weekend', 0)
+            ->assertJsonPath('days.3.date', '2026-11-28')
+            ->assertJsonPath('days.3.all', 1)
+            ->assertJsonPath('days.3.weekday', 0)
+            ->assertJsonPath('days.3.weekend', 1);
+
+        DB::table('reservasis')->insert(
+            $this->reservation(
+                'NEW-PAID-BOOKING',
+                'pool_id_01',
+                '2026-12-06',
+                4,
+                0,
+                'Menunggu',
+                'paid',
+                null,
+                '2026-12-01 11:00:00',
+            ),
+        );
+
+        $this->withSession($session)
+            ->getJson($route)
+            ->assertOk()
+            ->assertJsonPath('total_tickets', 11)
+            ->assertJsonPath('days.6.all', 10)
+            ->assertJsonPath('days.6.weekday', 10)
+            ->assertJsonPath('days.6.weekend', 0)
+            ->assertJsonPath('days.3.weekend', 1);
+
+        $this->withSession([
+            'admin_id' => 2,
+            'admin_role' => 'admin_master',
+        ])->getJson($route)->assertForbidden();
     }
 
     /**

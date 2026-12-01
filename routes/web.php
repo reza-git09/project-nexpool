@@ -74,8 +74,12 @@ Route::post('/admin/ganti-password', [ChangePasswordController::class, 'update']
 */
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['admin', 'must.change.password'])
+    ->middleware(['admin', 'admin.pool', 'must.change.password'])
     ->name('dashboard');
+
+Route::get('/dashboard/grafik-data', [DashboardController::class, 'chartData'])
+    ->middleware(['admin', 'admin.pool', 'must.change.password'])
+    ->name('dashboard.chart-data');
 
 /*
 |--------------------------------------------------------------------------
