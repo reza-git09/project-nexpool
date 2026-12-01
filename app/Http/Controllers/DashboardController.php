@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Reservasi;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -35,16 +38,8 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $reservasiQuery = DB::table('reservasis');
-
-        if (
-            $poolId &&
-            Schema::hasColumn('reservasis', 'pool_id')
-        ) {
-            $reservasiQuery->where('pool_id', $poolId);
-        }
-
-        $totalTiket = $reservasiQuery->count();
+        $reservasiQuery = Reservasi::query()->forAdminPool($poolId);
+        $totalReservasi = (clone $reservasiQuery)->count();
 
         /*
         |--------------------------------------------------------------------------
@@ -52,30 +47,72 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $chartEndDate = now('Asia/Jakarta')->startOfDay();
+        $chartTimezone = 'Asia/Jakarta';
+        $appTimezone = config('app.timezone', 'UTC');
+        $chartEndDate = now($chartTimezone)->startOfDay();
         $chartStartDate = $chartEndDate->copy()->subDays(6);
-        $chartReservationsQuery = DB::table('reservasis')
-            ->whereBetween('tanggal_kunjungan', [
-                $chartStartDate->toDateString(),
-                $chartEndDate->toDateString(),
-            ]);
+        $chartStartAt = $chartStartDate->copy()->setTimezone($appTimezone);
+        $chartEndAt = $chartEndDate->copy()->addDay()->setTimezone($appTimezone);
+        $reservasiTable = (new Reservasi)->getTable();
+        $hasPaidAt = Schema::hasColumn($reservasiTable, 'paid_at');
 
-        if ($poolId && Schema::hasColumn('reservasis', 'pool_id')) {
-            $chartReservationsQuery->where('pool_id', $poolId);
+        $chartReservationsQuery = (clone $reservasiQuery)
+            ->where('status_pembayaran', 'paid');
+
+        if ($hasPaidAt) {
+            $chartReservationsQuery->where(function (Builder $query) use ($chartStartAt, $chartEndAt): void {
+                $query->where(function (Builder $paidAtQuery) use ($chartStartAt, $chartEndAt): void {
+                    $paidAtQuery
+                        ->whereNotNull('paid_at')
+                        ->where('paid_at', '>=', $chartStartAt)
+                        ->where('paid_at', '<', $chartEndAt);
+                })->orWhere(function (Builder $createdAtQuery) use ($chartStartAt, $chartEndAt): void {
+                    $createdAtQuery
+                        ->whereNull('paid_at')
+                        ->where('created_at', '>=', $chartStartAt)
+                        ->where('created_at', '<', $chartEndAt);
+                });
+            });
+        } else {
+            $chartReservationsQuery
+                ->where('created_at', '>=', $chartStartAt)
+                ->where('created_at', '<', $chartEndAt);
         }
 
-        if (Schema::hasColumn('reservasis', 'status_reservasi')) {
-            $chartReservationsQuery->whereIn('status_reservasi', [
-                'Dikonfirmasi',
-                'Selesai',
-            ]);
+        $chartColumns = [
+            'tanggal_kunjungan',
+            'jumlah_dewasa',
+            'jumlah_anak',
+            'created_at',
+        ];
+        if ($hasPaidAt) {
+            $chartColumns[] = 'paid_at';
         }
 
-        $chartTicketTotalsByDate = $chartReservationsQuery
-            ->select('tanggal_kunjungan')
-            ->selectRaw('SUM(jumlah_dewasa + jumlah_anak) as total_tiket')
-            ->groupBy('tanggal_kunjungan')
-            ->pluck('total_tiket', 'tanggal_kunjungan');
+        $chartTicketTotalsByDate = [];
+        $chartReservations = $chartReservationsQuery->get($chartColumns);
+
+        foreach ($chartReservations as $reservation) {
+            $paidAt = $hasPaidAt ? $reservation->getRawOriginal('paid_at') : null;
+            $rawSaleDate = $paidAt ?? $reservation->getRawOriginal('created_at');
+            $saleDate = Carbon::parse($rawSaleDate, $appTimezone)
+                ->setTimezone($chartTimezone)
+                ->toDateString();
+            $visitDate = Carbon::parse(
+                $reservation->getRawOriginal('tanggal_kunjungan'),
+                $chartTimezone,
+            );
+            $visitDayType = $visitDate->isWeekend() ? 'weekend' : 'weekday';
+            $ticketCount = (int) $reservation->jumlah_dewasa + (int) $reservation->jumlah_anak;
+
+            $chartTicketTotalsByDate[$saleDate] ??= [
+                'all' => 0,
+                'weekday' => 0,
+                'weekend' => 0,
+            ];
+            $chartTicketTotalsByDate[$saleDate]['all'] += $ticketCount;
+            $chartTicketTotalsByDate[$saleDate][$visitDayType] += $ticketCount;
+        }
 
         $weekdayLabels = [
             1 => 'Sen',
@@ -92,13 +129,18 @@ class DashboardController extends Controller
         for ($daysAgo = 0; $daysAgo < 7; $daysAgo++) {
             $date = $chartStartDate->copy()->addDays($daysAgo);
             $dateKey = $date->toDateString();
-            $ticketCount = (int) ($chartTicketTotalsByDate[$dateKey] ?? 0);
+            $ticketTotals = $chartTicketTotalsByDate[$dateKey] ?? [
+                'all' => 0,
+                'weekday' => 0,
+                'weekend' => 0,
+            ];
 
             $chartDays[] = [
                 'label' => $weekdayLabels[$date->dayOfWeekIso],
                 'date' => $date->format('d/m'),
-                'day_type' => $date->isWeekend() ? 'weekend' : 'weekday',
-                'total_tiket' => $ticketCount,
+                'total_tiket' => $ticketTotals['all'],
+                'weekday_total_tiket' => $ticketTotals['weekday'],
+                'weekend_total_tiket' => $ticketTotals['weekend'],
             ];
         }
 
@@ -146,22 +188,9 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $reservasiTerbaruQuery = DB::table('reservasis');
-
-        if (
-            $poolId &&
-            Schema::hasColumn('reservasis', 'pool_id')
-        ) {
-            $reservasiTerbaruQuery->where('pool_id', $poolId);
-        }
-
-        if (Schema::hasColumn('reservasis', 'created_at')) {
-            $reservasiTerbaruQuery->orderByDesc('created_at');
-        } elseif (Schema::hasColumn('reservasis', 'id_reservasi')) {
-            $reservasiTerbaruQuery->orderByDesc('id_reservasi');
-        }
-
-        $reservasiTerbaru = $reservasiTerbaruQuery
+        $reservasiTerbaru = (clone $reservasiQuery)
+            ->with('latestRescheduleRequest')
+            ->orderByDesc('created_at')
             ->limit(5)
             ->get();
 
@@ -173,7 +202,7 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'totalPengunjung',
-            'totalTiket',
+            'totalReservasi',
             'chartDays',
             'chartMaxTickets',
             'chartTotalTickets',

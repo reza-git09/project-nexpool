@@ -107,7 +107,6 @@
         .chart-filters button:focus-visible { outline:2px solid #60a5fa; outline-offset:2px; }
         .chart { height:210px; display:flex; align-items:stretch; justify-content:space-around; gap:10px; padding:18px 5px 0; border-bottom:1px solid #e5eaf1; }
         .bar-wrapper { height:100%; flex:1; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:9px; }
-        .bar-wrapper[hidden] { display:none; }
         .bar-track { width:min(100%,38px); flex:1; display:flex; align-items:flex-end; background:#f1f5fb; border-radius:7px 7px 0 0; overflow:hidden; }
         .bar { width:100%; background:linear-gradient(180deg,#60a5fa,#2563eb); border-radius:6px 6px 0 0; min-height:8px; }
         .bar[data-zero="true"] { display:none; }
@@ -115,8 +114,15 @@
 
         .reservation { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid #eef1f5; }
         .reservation:last-child,.notification:last-child { border-bottom:none; padding-bottom:0; }
-        .reservation strong { display:block; font-size:12px; color:#334155; overflow-wrap:anywhere; }
-        .reservation span { display:block; margin-top:5px; font-size:10px; color:#8a94a6; }
+        .reservation-details { min-width:0; }
+        .reservation-details strong { display:block; font-size:12px; color:#334155; overflow-wrap:anywhere; }
+        .reservation-details span { display:block; margin-top:5px; font-size:10px; color:#8a94a6; }
+        .reservation-reschedule { text-align:right; flex:0 0 auto; }
+        .reservation-reschedule .badge { display:inline-flex; align-items:center; gap:5px; padding:6px 9px; border-radius:20px; font-size:10px; font-weight:700; white-space:nowrap; }
+        .reservation-reschedule .badge-default { background:#f1f5f9; color:#475569; }
+        .reservation-reschedule .badge-reschedule-pending { background:#fef2f2; color:#dc2626; }
+        .reservation-reschedule .badge-reschedule-approved { background:#ecfdf5; color:#047857; }
+        .reservation-reschedule .reschedule-dates { display:block; margin-top:5px; color:#64748b; font-size:10px; white-space:nowrap; }
         .status { padding:6px 10px; background:#dcfce7; color:#15803d; border-radius:20px; font-size:10px; font-weight:700; white-space:nowrap; }
         .notification { display:flex; gap:11px; padding:14px 0; border-bottom:1px solid #eef1f5; }
         .notification-icon { width:34px; height:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#eff6ff; color:#2563eb; font-size:12px; }
@@ -255,7 +261,7 @@
                         <div class="card-title">Total Reservasi</div>
                         <div class="card-icon icon-green"><i class="fa-solid fa-ticket"></i></div>
                     </div>
-                    <h2>{{ number_format($totalTiket ?? 0, 0, ',', '.') }}</h2>
+                    <h2 data-reservation-total>{{ number_format($totalReservasi ?? 0, 0, ',', '.') }}</h2>
                     <small><i class="fa-solid fa-database"></i> Jumlah data reservasi</small>
                 </div>
 
@@ -300,8 +306,10 @@
                                 <div
                                     class="bar-wrapper"
                                     data-chart-day
-                                    data-day-type="{{ $day['day_type'] }}"
-                                    data-ticket-count="{{ $day['total_tiket'] }}"
+                                    data-chart-label="{{ $day['label'] }} {{ $day['date'] }}"
+                                    data-ticket-count-all="{{ $day['total_tiket'] }}"
+                                    data-ticket-count-weekday="{{ $day['weekday_total_tiket'] }}"
+                                    data-ticket-count-weekend="{{ $day['weekend_total_tiket'] }}"
                                     title="{{ $day['label'] }} {{ $day['date'] }}: {{ $day['total_tiket'] }} tiket"
                                 >
                                     <div class="bar-track">
@@ -331,7 +339,7 @@
 
                         @forelse ($reservasiTerbaru ?? [] as $reservasi)
                             <div class="reservation">
-                                <div>
+                                <div class="reservation-details">
                                     <strong>
                                         {{ data_get($reservasi, 'kode_reservasi', 'Reservasi') }}
                                     </strong>
@@ -346,8 +354,10 @@
                                         {{ data_get($reservasi, 'nama_pengunjung', 'Pengunjung') }}
                                     </span>
                                 </div>
-                                <div class="status">
-                                    {{ data_get($reservasi, 'status_reservasi', 'Tercatat') }}
+                                <div class="reservation-reschedule">
+                                    @include('reservasi.reschedule-badge', [
+                                        'rescheduleRequest' => $reservasi->latestRescheduleRequest,
+                                    ])
                                 </div>
                             </div>
                         @empty
@@ -374,8 +384,8 @@
                             <div>
                                 <strong>Reservasi terbaru</strong>
                                 <p>
-                                    @if (($totalTiket ?? 0) > 0)
-                                        Terdapat {{ number_format($totalTiket, 0, ',', '.') }} data reservasi di dashboard.
+                                    @if (($totalReservasi ?? 0) > 0)
+                                        Terdapat {{ number_format($totalReservasi, 0, ',', '.') }} data reservasi di dashboard.
                                     @else
                                         Belum terdapat data reservasi.
                                     @endif
@@ -428,7 +438,7 @@
             </div>
 
             <p style="margin:2px 0 8px;color:#94a3b8;font-size:10px;">
-                Grafik menghitung tiket dari reservasi yang dikonfirmasi atau selesai selama tujuh hari terakhir.
+                Grafik menghitung tiket dari reservasi yang sudah dibayar selama tujuh hari terakhir.
             </p>
         </section>
     </main>
@@ -442,10 +452,21 @@
             weekday: 'Weekday',
             weekend: 'Weekend',
         };
+        const chartTicketCountAttributes = {
+            all: 'ticketCountAll',
+            weekday: 'ticketCountWeekday',
+            weekend: 'ticketCountWeekend',
+        };
 
         chartFilterButtons.forEach((button) => {
             button.addEventListener('click', () => {
                 const filter = button.dataset.chartFilter;
+                const ticketCountAttribute = chartTicketCountAttributes[filter];
+                const ticketCounts = Array.from(
+                    chartDays,
+                    (day) => Number(day.dataset[ticketCountAttribute]),
+                );
+                const maxTicketCount = Math.max(...ticketCounts, 1);
                 let ticketTotal = 0;
 
                 chartFilterButtons.forEach((filterButton) => {
@@ -455,13 +476,22 @@
                     );
                 });
 
-                chartDays.forEach((day) => {
-                    const isVisible = filter === 'all' || day.dataset.dayType === filter;
-                    day.hidden = !isVisible;
+                chartDays.forEach((day, index) => {
+                    const ticketCount = ticketCounts[index];
+                    const bar = day.querySelector('.bar');
+                    const barHeight = ticketCount > 0
+                        ? Math.max(8, (ticketCount / maxTicketCount) * 100)
+                        : 0;
 
-                    if (isVisible) {
-                        ticketTotal += Number(day.dataset.ticketCount);
+                    bar.style.height = `${barHeight}%`;
+                    if (ticketCount === 0) {
+                        bar.dataset.zero = 'true';
+                    } else {
+                        delete bar.dataset.zero;
                     }
+
+                    day.title = `${day.dataset.chartLabel}: ${ticketCount} tiket`;
+                    ticketTotal += ticketCount;
                 });
 
                 chartTotal.textContent = new Intl.NumberFormat('id-ID').format(ticketTotal);

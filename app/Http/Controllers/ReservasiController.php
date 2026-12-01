@@ -26,7 +26,7 @@ class ReservasiController extends Controller
             ->update(['status' => RescheduleRequest::STATUS_EXPIRED]);
 
         $reservasi = Reservasi::query()
-            ->where('pool_id', $poolId)
+            ->forAdminPool($poolId)
             ->with('latestRescheduleRequest')
             ->orderBy('created_at', 'desc')
             ->get();

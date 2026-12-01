@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -39,6 +41,12 @@ class Reservasi extends Model
         'potongan_promo' => 'decimal:2',
         'paid_at' => 'datetime',
     ];
+
+    #[Scope]
+    protected function forAdminPool(Builder $query, ?string $poolId): void
+    {
+        $query->where('pool_id', $poolId);
+    }
 
     /**
      * Relasi reservasi dengan kolam renang.

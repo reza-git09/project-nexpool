@@ -369,45 +369,6 @@
         }
 
         /* =====================================================
-           STATUS
-        ===================================================== */
-
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 8px 14px;
-            border-radius: 50px;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .status-menunggu {
-            color: #b45309;
-            background: #fff7ed;
-        }
-
-        .status-dikonfirmasi {
-            color: #047857;
-            background: #ecfdf5;
-        }
-
-        .status-selesai {
-            color: #1d4ed8;
-            background: #eff6ff;
-        }
-
-        .status-dibatalkan {
-            color: #dc2626;
-            background: #fef2f2;
-        }
-
-        .status-default {
-            color: #475569;
-            background: #f1f5f9;
-        }
-
-        /* =====================================================
            INFO
         ===================================================== */
 
@@ -877,83 +838,6 @@
                     </div>
 
 
-                    <!-- STATUS -->
-
-                    <div class="detail-item">
-
-                        <div class="detail-label">
-
-                            <i class="fa-solid fa-circle-check"></i>
-
-                            Status Reservasi
-
-                        </div>
-
-
-                        @php
-
-                            $status =
-                                $reservasi->status_reservasi
-                                ?? 'Menunggu';
-
-                        @endphp
-
-
-                        @if($status === 'Menunggu')
-
-                            <span class="status-badge status-menunggu">
-
-                                <i class="fa-solid fa-clock"></i>
-
-                                Menunggu
-
-                            </span>
-
-                        @elseif($status === 'Dikonfirmasi')
-
-                            <span class="status-badge status-dikonfirmasi">
-
-                                <i class="fa-solid fa-check"></i>
-
-                                Dikonfirmasi
-
-                            </span>
-
-                        @elseif($status === 'Selesai')
-
-                            <span class="status-badge status-selesai">
-
-                                <i class="fa-solid fa-circle-check"></i>
-
-                                Selesai
-
-                            </span>
-
-                        @elseif($status === 'Dibatalkan')
-
-                            <span class="status-badge status-dibatalkan">
-
-                                <i class="fa-solid fa-xmark"></i>
-
-                                Dibatalkan
-
-                            </span>
-
-                        @else
-
-                            <span class="status-badge status-default">
-
-                                <i class="fa-solid fa-circle-info"></i>
-
-                                {{ $status }}
-
-                            </span>
-
-                        @endif
-
-                    </div>
-
-
                 </div>
 
 
@@ -970,8 +854,7 @@
 
                     Data reservasi pada halaman ini berasal dari
                     <strong>aplikasi mobile NEXPOOL</strong>.
-                    Admin hanya bertugas memantau, memeriksa,
-                    dan memperbarui status reservasi yang masuk.
+                    Admin hanya bertugas memantau data dan memproses pengajuan reschedule.
 
                     <br><br>
 
