@@ -594,7 +594,7 @@
         .form-row {
             display: grid;
 
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1fr;
 
             gap: 15px;
         }
@@ -1101,36 +1101,13 @@
 
 
 
-                    <!-- JENIS DISKON & NILAI DISKON -->
+                    <!-- NILAI DISKON -->
 
                     <div class="form-row">
-
-
-                        <div class="form-group">
-
-                            <label for="jenis_diskon_display">
-                                Jenis Diskon
-                            </label>
-
-                            <input id="jenis_diskon_display" type="text" value="Persentase (%)" readonly>
-                            <input type="hidden" name="jenis_diskon" value="Persentase">
-
-                            @error('jenis_diskon')
-
-                                <div class="error">
-                                    {{ $message }}
-                                </div>
-
-                            @enderror
-
-                        </div>
-
-
-
                         <div class="form-group">
 
                             <label>
-                                Nilai Diskon
+                                Diskon (%) 
                             </label>
 
                             <input
@@ -1141,7 +1118,7 @@
                                 min="0"
                                 max="100"
                                 step="1"
-                                placeholder="Contoh: 20 (maks. 100 untuk persentase)"
+                                placeholder="Contoh: 20 (maks. 100)"
                                 required
                                 oninput="validateDiskon(this)"
                                 onkeydown="blockSymbol(event)"

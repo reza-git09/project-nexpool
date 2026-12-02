@@ -690,16 +690,6 @@
         }
 
         /* =========================================================
-           NAMA KOLAM
-        ========================================================= */
-
-        .pool-name {
-            font-weight: 600;
-
-            color: #334155;
-        }
-
-        /* =========================================================
            NAMA FASILITAS
         ========================================================= */
 
@@ -1358,14 +1348,6 @@
 
                 <div>
 
-                    <strong>
-                        Kolam Renang:
-                    </strong>
-
-                    {{ session('admin_pool_nama') ?? 'Semua Kolam' }}
-
-                    <br>
-
                     Admin dapat menambahkan nama fasilitas,
                     deskripsi dan gambar fasilitas.
 
@@ -1420,10 +1402,6 @@
                                     </th>
 
                                     <th>
-                                        Nama Kolam
-                                    </th>
-
-                                    <th>
                                         Nama Fasilitas
                                     </th>
 
@@ -1454,16 +1432,6 @@
                                         <td class="number">
 
                                             {{ $loop->iteration }}
-
-                                        </td>
-
-                                        <!-- NAMA KOLAM -->
-
-                                        <td class="pool-name">
-
-                                            {{ isset($item->pool)
-                                                ? $item->pool->nama_kolam
-                                                : (session('admin_pool_nama') ?? '-') }}
 
                                         </td>
 

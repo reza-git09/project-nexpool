@@ -34,7 +34,6 @@ class PromoController extends Controller
         $request->validate([
             'nama_promo' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
-            'jenis_diskon' => 'required|in:Persentase',
             'nilai_diskon' => [
                 'required',
                 'numeric',
@@ -127,7 +126,6 @@ class PromoController extends Controller
         $request->validate([
             'nama_promo' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
-            'jenis_diskon' => 'required|in:Persentase',
             'nilai_diskon' => [
                 'required',
                 'numeric',

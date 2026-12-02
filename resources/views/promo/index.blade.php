@@ -1264,7 +1264,7 @@
                                     </th>
 
                                     <th>
-                                        Diskon
+                                        Diskon (%)
                                     </th>
 
                                     <th>

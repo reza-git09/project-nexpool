@@ -631,16 +631,9 @@
                             >{{ old('deskripsi', $promo->deskripsi) }}</textarea>
                         </div>
 
-                        <!-- JENIS DISKON -->
-                        <div class="form-group">
-                            <label for="jenis_diskon_display">Jenis Diskon</label>
-                            <input id="jenis_diskon_display" type="text" value="Persentase (%)" readonly>
-                            <input type="hidden" name="jenis_diskon" value="Persentase">
-                        </div>
-
                         <!-- NILAI DISKON -->
                         <div class="form-group">
-                            <label>Nilai Diskon</label>
+                            <label>Diskon (%)</label>
 
                             <input
                                 type="number"

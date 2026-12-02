@@ -27,25 +27,29 @@ class PromoManagementTest extends TestCase
         });
     }
 
-    public function test_create_form_shows_percentage_as_a_fixed_value(): void
+    public function test_create_form_does_not_show_discount_type(): void
     {
         $this->withSession($this->adminSession())
             ->get(route('promo.create'))
             ->assertOk()
-            ->assertSee('Persentase (%)')
-            ->assertSee('name="jenis_diskon" value="Persentase"', false)
+            ->assertSee('Diskon (%)')
+            ->assertSee('id="nilai_diskon"', false)
+            ->assertDontSee('Jenis Diskon')
+            ->assertDontSee('name="jenis_diskon"', false)
             ->assertDontSee('<select name="jenis_diskon"', false);
     }
 
-    public function test_edit_form_shows_percentage_as_a_fixed_value(): void
+    public function test_edit_form_does_not_show_discount_type(): void
     {
         $promo = $this->createPromo();
 
         $this->withSession($this->adminSession())
             ->get(route('promo.edit', $promo))
             ->assertOk()
-            ->assertSee('Persentase (%)')
-            ->assertSee('name="jenis_diskon" value="Persentase"', false)
+            ->assertSee('Diskon (%)')
+            ->assertSee('id="nilai_diskon"', false)
+            ->assertDontSee('Jenis Diskon')
+            ->assertDontSee('name="jenis_diskon"', false)
             ->assertDontSee('<select name="jenis_diskon"', false);
     }
 
@@ -65,17 +69,19 @@ class PromoManagementTest extends TestCase
         ]);
     }
 
-    public function test_store_rejects_a_nominal_promo(): void
+    public function test_store_ignores_discount_type_and_saves_as_percentage(): void
     {
         $this->travelTo('2026-11-25 12:00:00');
 
         $this->from(route('promo.create'))
             ->withSession($this->adminSession())
             ->post(route('promo.store'), $this->promoInput(['jenis_diskon' => 'Nominal']))
-            ->assertRedirect(route('promo.create'))
-            ->assertSessionHasErrors('jenis_diskon');
+            ->assertRedirect(route('promo.index'));
 
-        $this->assertDatabaseCount('promos', 0);
+        $this->assertDatabaseHas('promos', [
+            'nama_promo' => 'Promo Baru',
+            'jenis_diskon' => 'Persentase',
+        ]);
     }
 
     public function test_update_saves_a_percentage_promo(): void
@@ -94,7 +100,7 @@ class PromoManagementTest extends TestCase
         ]);
     }
 
-    public function test_update_rejects_a_nominal_promo_without_changing_the_existing_record(): void
+    public function test_update_ignores_discount_type_and_keeps_percentage(): void
     {
         $this->travelTo('2026-11-25 12:00:00');
         $promo = $this->createPromo();
@@ -105,12 +111,11 @@ class PromoManagementTest extends TestCase
                 route('promo.update', $promo),
                 $this->promoInput(['jenis_diskon' => 'Nominal'])
             )
-            ->assertRedirect(route('promo.edit', $promo))
-            ->assertSessionHasErrors('jenis_diskon');
+            ->assertRedirect(route('promo.index'));
 
         $this->assertDatabaseHas('promos', [
             'id' => $promo->id,
-            'nama_promo' => 'Promo Lama',
+            'nama_promo' => 'Promo Baru',
             'jenis_diskon' => 'Persentase',
         ]);
     }
