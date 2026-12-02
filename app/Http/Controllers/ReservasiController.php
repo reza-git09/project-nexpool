@@ -27,6 +27,7 @@ class ReservasiController extends Controller
 
         $reservasi = Reservasi::query()
             ->forAdminPool($poolId)
+            ->where('status_pembayaran', 'paid')
             ->with('latestRescheduleRequest')
             ->orderBy('created_at', 'desc')
             ->get();

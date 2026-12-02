@@ -89,6 +89,29 @@ class ReservasiConfirmationTest extends TestCase
         ]);
     }
 
+    public function test_reservation_list_only_shows_paid_reservations(): void
+    {
+        $paid = $this->createReservation('paid');
+        $pending = $this->createReservation('pending');
+        $failed = $this->createReservation('failed');
+        $expired = $this->createReservation('expired');
+        $cancelled = $this->createReservation('cancelled');
+
+        $this->withSession($this->poolAdminSession())
+            ->get(route('reservasi.index'))
+            ->assertOk()
+            ->assertSee($paid->kode_reservasi)
+            ->assertDontSee($pending->kode_reservasi)
+            ->assertDontSee($failed->kode_reservasi)
+            ->assertDontSee($expired->kode_reservasi)
+            ->assertDontSee($cancelled->kode_reservasi);
+
+        $this->assertDatabaseHas('reservasis', [
+            'id' => $pending->id,
+            'status_pembayaran' => 'pending',
+        ]);
+    }
+
     public function test_pool_reservation_list_displays_ticket_revenue_without_the_platform_fee(): void
     {
         $reservation = $this->createReservation('paid');

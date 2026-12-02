@@ -226,6 +226,59 @@ class DashboardChartTest extends TestCase
         );
     }
 
+    public function test_dashboard_counts_and_shows_only_paid_reservations(): void
+    {
+        $this->travelTo('2026-12-01 12:00:00');
+
+        DB::table('reservasis')->insert([
+            $this->reservation(
+                'PAID-DASHBOARD-RESERVATION',
+                'pool_id_01',
+                '2026-12-05',
+                1,
+                0,
+                'Menunggu',
+                'paid',
+                '2026-12-01 09:00:00',
+                '2026-12-01 09:00:00',
+            ),
+            $this->reservation(
+                'PENDING-DASHBOARD-RESERVATION',
+                'pool_id_01',
+                '2026-12-05',
+                1,
+                0,
+                'Menunggu',
+                'pending',
+                null,
+                '2026-12-01 10:00:00',
+            ),
+            $this->reservation(
+                'FAILED-DASHBOARD-RESERVATION',
+                'pool_id_01',
+                '2026-12-05',
+                1,
+                0,
+                'Menunggu',
+                'failed',
+                null,
+                '2026-12-01 11:00:00',
+            ),
+        ]);
+
+        $response = $this->withSession([
+            'admin_id' => 1,
+            'admin_role' => 'admin_pool',
+            'admin_pool_id' => 'pool_id_01',
+        ])->get('/dashboard');
+
+        $response->assertOk()
+            ->assertSee('data-reservation-total>1</h2>', false)
+            ->assertSee('PAID-DASHBOARD-RESERVATION')
+            ->assertDontSee('PENDING-DASHBOARD-RESERVATION')
+            ->assertDontSee('FAILED-DASHBOARD-RESERVATION');
+    }
+
     public function test_chart_data_endpoint_refreshes_paid_bookings_for_the_logged_in_pool(): void
     {
         $this->travelTo('2026-12-01 12:00:00');

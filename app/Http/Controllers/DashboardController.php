@@ -38,7 +38,9 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $reservasiQuery = Reservasi::query()->forAdminPool($poolId);
+        $reservasiQuery = Reservasi::query()
+            ->forAdminPool($poolId)
+            ->where('status_pembayaran', 'paid');
         $totalReservasi = (clone $reservasiQuery)->count();
 
         $chartData = $this->buildChartData($poolId);
