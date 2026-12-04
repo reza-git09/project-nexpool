@@ -152,6 +152,35 @@ class AdminApplicationFlowTest extends TestCase
             ->assertDontSee('Applicant B');
     }
 
+    public function test_application_submitted_time_is_displayed_in_wib_for_pool_and_master_admins(): void
+    {
+        $this->travelTo('2026-12-02 06:00:00');
+
+        $poolAdmin = $this->createAdmin('admin-a@example.test', 'pool_a');
+        $master = $this->createAdmin('master@example.test', null, 'admin_master');
+        $application = $this->storeApplication(
+            'Applicant A',
+            'applicant-a@gmail.com',
+            'pool_a',
+        );
+        $application->update(['status' => AdminApplication::STATUS_APPROVED]);
+
+        $this->actingAs($poolAdmin)
+            ->withSession($this->poolSession($poolAdmin))
+            ->get(route('admin.pool.applications.index'))
+            ->assertOk()
+            ->assertSee('data-submitted="02 Dec 2026, 13:00 WIB"', false);
+
+        $this->actingAs($master)
+            ->withSession($this->masterSession($master))
+            ->get(route('admin.master.applications.index', [
+                'status' => AdminApplication::STATUS_APPROVED,
+            ]))
+            ->assertOk()
+            ->assertSee('02 Dec 2026, 13:00 WIB')
+            ->assertSee('data-submitted="02 Dec 2026, 13:00 WIB"', false);
+    }
+
     public function test_admin_master_can_approve_once_and_the_applicant_can_log_in(): void
     {
         Mail::fake();

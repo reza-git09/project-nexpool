@@ -68,4 +68,8 @@
         padding-top: 12px;
         border-top: 1px solid rgba(255, 255, 255, .08);
     }
+
+    @include('layout.partials.mobile-navigation-styles')
 </style>
+
+@include('layout.partials.mobile-navigation-script')

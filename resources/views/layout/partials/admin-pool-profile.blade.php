@@ -6,8 +6,8 @@
     $avatarInitial = mb_strtoupper(mb_substr($displayName, 0, 1));
 @endphp
 
-<div style="display:flex;align-items:center;gap:12px;min-width:0;max-width:70%;flex:0 1 auto;margin-left:auto;">
-    <div style="min-width:0;flex:1 1 auto;text-align:right;">
+<div class="pool-user-profile" style="display:flex;align-items:center;gap:12px;min-width:0;max-width:70%;flex:0 1 auto;margin-left:auto;">
+    <div class="pool-user-info" style="min-width:0;flex:1 1 auto;text-align:right;">
         <strong style="display:block;max-width:100%;color:#1e293b;font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;white-space:normal;">
             {{ $displayName }}
         </strong>

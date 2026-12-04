@@ -114,7 +114,7 @@
                             <td>{{ $application->full_name }}</td>
                             <td>{{ $application->email }}</td>
                             <td>{{ $application->phone }}</td>
-                            <td>{{ $application->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</td>
+                            <td>{{ $application->created_at ? $application->created_at->copy()->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB' : '-' }}</td>
                             <td><span class="badge badge-{{ $application->status }}">{{ $application->status_label }}</span></td>
                             <td>
                                 <button
@@ -126,7 +126,7 @@
                                     data-phone="{{ $application->phone }}"
                                     data-position="{{ $application->position_label }}"
                                     data-pool="{{ $application->pool?->name ?? $application->pool_id }}"
-                                    data-submitted="{{ $application->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}"
+                                    data-submitted="{{ $application->created_at ? $application->created_at->copy()->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB' : '-' }}"
                                     data-status="{{ $application->status_label }}"
                                     data-reason="{{ $application->rejection_reason }}"
                                     data-approve-url="{{ route('admin.master.applications.approve', $application, false) }}"

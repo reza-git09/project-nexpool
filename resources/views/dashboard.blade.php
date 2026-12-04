@@ -177,6 +177,7 @@
             .bar-wrapper span { font-size:9px; }
             .chart-filters { margin-left:auto; }
         }
+        @include('layout.partials.mobile-navigation-styles')
     </style>
 </head>
 <body>
@@ -184,7 +185,7 @@
         $adminPoolId = session('admin_pool_id') ?? '-';
     @endphp
 
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
         <div class="logo">
             <h2>NEXPOOL</h2>
             <p>ADMINISTRATOR</p>
@@ -225,9 +226,11 @@
             </a>
         </div>
     </aside>
+    @include('layout.partials.mobile-navigation-backdrop')
 
     <main class="main">
         <header class="header">
+            @include('layout.partials.mobile-navigation-toggle')
             <div class="header-left">
                 <h3>Dashboard</h3>
                 <p>Ringkasan aktivitas kolam renang</p>
@@ -561,5 +564,6 @@
             }
         });
     </script>
+    @include('layout.partials.mobile-navigation-script')
 </body>
 </html>

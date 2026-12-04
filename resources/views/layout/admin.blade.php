@@ -68,6 +68,7 @@
             .header { padding: 0 20px; }
             .content { padding: 20px; }
         }
+        @include('layout.partials.mobile-navigation-styles')
     </style>
     @stack('styles')
 </head>
@@ -75,7 +76,7 @@
 <body>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
         <div class="logo">
             <h2>NEXPOOL</h2>
             <p>ADMINISTRATOR</p>
@@ -117,11 +118,13 @@
             </a>
         </div>
     </aside>
+    @include('layout.partials.mobile-navigation-backdrop')
 
     <!-- MAIN -->
     <main class="main">
         <!-- HEADER -->
         <header class="header">
+            @include('layout.partials.mobile-navigation-toggle')
             <div class="header-left">
                 <h3>@yield('header-title', 'Dashboard')</h3>
                 <p>@yield('header-subtitle', 'Kelola dan pantau data NEXPOOL')</p>
@@ -135,6 +138,7 @@
         </section>
     </main>
 
+    @include('layout.partials.mobile-navigation-script')
     @stack('scripts')
 </body>
 

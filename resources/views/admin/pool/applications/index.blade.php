@@ -110,7 +110,7 @@
                                 data-phone="{{ $application->phone }}"
                                 data-position="{{ $application->position_label }}"
                                 data-status="{{ $application->status_label }}"
-                                data-submitted="{{ $application->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}"
+                                data-submitted="{{ $application->created_at ? $application->created_at->copy()->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB' : '-' }}"
                                 data-reason="{{ $application->rejection_reason }}"
                                 onclick="openApplicationDetail(this)"
                             >Detail</button>

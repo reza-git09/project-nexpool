@@ -261,6 +261,7 @@
             .header { padding: 0 20px; }
             .content { padding: 20px; }
         }
+        @include('layout.partials.mobile-navigation-styles')
     </style>
 
     @stack('styles')
@@ -285,7 +286,7 @@
         }
     @endphp
 
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
 
         <div class="logo">
             <h2>NEXPOOL</h2>
@@ -346,10 +347,12 @@
         </div>
 
     </aside>
+    @include('layout.partials.mobile-navigation-backdrop')
 
     <main class="main">
 
         <header class="header">
+            @include('layout.partials.mobile-navigation-toggle')
 
             <div class="header-left">
                 <h3>@yield('header-title', 'Dashboard')</h3>
@@ -436,6 +439,7 @@
         });
     </script>
 
+    @include('layout.partials.mobile-navigation-script')
     @stack('scripts')
 
 </body>
