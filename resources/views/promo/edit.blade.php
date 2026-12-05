@@ -494,6 +494,7 @@
                 align-items: flex-start;
             }
         }
+        @include('layout.partials.management-form-styles')
     </style>
     @include('layout.partials.sidebar-scroll')
 </head>
@@ -501,7 +502,7 @@
 <body>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
         <div class="logo">
             <h2>NEXPOOL</h2>
             <p>ADMINISTRATOR</p>
@@ -603,6 +604,16 @@
                         @endforeach
                     </div>
                 @endif
+
+                <div class="form-card-header">
+                    <div class="form-card-icon">
+                        <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h3>Form Edit Promo</h3>
+                        <p>Perbarui detail diskon dan periode promo.</p>
+                    </div>
+                </div>
 
                 <form id="formPromo" action="{{ route('promo.update', $promo->id) }}" method="POST">
                     @csrf

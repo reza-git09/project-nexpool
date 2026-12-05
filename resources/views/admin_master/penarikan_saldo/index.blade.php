@@ -23,6 +23,9 @@
         border-radius: 14px;
         box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
     }
+    .withdrawal-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 20px; border-bottom:1px solid #eef2f7; }
+    .withdrawal-card-heading h2 { margin:0; color:#172033; font-size:15px; }
+    .withdrawal-card-heading span { color:#64748b; font-size:12px; white-space:nowrap; }
     .table-scroll { overflow-x: auto; }
     .withdrawal-table { width: 100%; min-width: 760px; border-collapse: collapse; }
     .withdrawal-table th, .withdrawal-table td {
@@ -195,6 +198,7 @@
     }
     .proof-preview-image { display: block; width: 100%; height: 100%; object-fit: contain; }
     @media (max-width: 600px) {
+        .withdrawal-card-heading { align-items: flex-start; flex-direction: column; }
         .detail-card { padding: 20px; }
         .detail-list { grid-template-columns: 1fr; }
         .detail-item-wide { grid-column: auto; }
@@ -222,6 +226,10 @@
 @endif
 
 <div class="withdrawal-card">
+    <div class="withdrawal-card-heading">
+        <h2>Daftar Pengajuan Pencairan</h2>
+        <span>{{ $withdrawals->total() }} data pencairan</span>
+    </div>
     <div class="table-scroll">
         <table class="withdrawal-table">
             <thead>

@@ -45,6 +45,16 @@
         border-radius: 12px;
         box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
     }
+    .table-card-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 17px 18px;
+        border-bottom: 1px solid #eef2f7;
+    }
+    .table-card-heading h2 { color: #172033; font-size: 15px; }
+    .table-card-heading span { color: #64748b; font-size: 12px; white-space: nowrap; }
     .withdrawal-table { width: 100%; min-width: 620px; border-collapse: collapse; }
     .withdrawal-table th, .withdrawal-table td {
         padding: 15px 18px;
@@ -190,6 +200,7 @@
     @media (max-width: 600px) {
         .withdrawal-heading { align-items: flex-start; flex-direction: column; }
         .withdrawal-heading .button-primary { width: 100%; }
+        .table-card-heading { align-items: flex-start; flex-direction: column; }
         .modal-card { padding: 20px; }
     }
 </style>
@@ -216,6 +227,10 @@
 @endif
 
 <div class="table-card">
+    <div class="table-card-heading">
+        <h2>Riwayat Pencairan Saldo</h2>
+        <span>{{ $withdrawals->total() }} data</span>
+    </div>
     <table class="withdrawal-table">
         <thead>
             <tr>

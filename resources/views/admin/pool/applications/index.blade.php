@@ -21,6 +21,9 @@
     .btn-success { background:#059669; color:#fff; }
     .btn-danger { background:#dc2626; color:#fff; }
     .table-container { background:#fff; border:1px solid #e8ecf3; border-radius:14px; overflow-x:auto; }
+    .table-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 18px; border-bottom:1px solid #eef1f5; }
+    .table-heading h3 { color:#172033; font-size:14px; }
+    .table-heading span { color:#64748b; font-size:12px; white-space:nowrap; }
     .app-table { width:100%; min-width:720px; border-collapse:collapse; font-size:13px; }
     .app-table th { background:#f8fafc; color:#64748b; font-size:11px; text-align:left; text-transform:uppercase; letter-spacing:.5px; padding:14px 16px; }
     .app-table td { color:#1e293b; border-top:1px solid #eef1f5; padding:14px 16px; }
@@ -65,6 +68,7 @@
         .application-heading { align-items:flex-start; flex-direction:column; }
         .form-grid { grid-template-columns:1fr; }
         .form-field.full { grid-column:auto; }
+        .table-heading { align-items:flex-start; flex-direction:column; }
         .detail-list { grid-template-columns:1fr; gap:5px; }
         .detail-list dd { margin-bottom:9px; }
     }
@@ -86,6 +90,10 @@
     </div>
 
     <div class="table-container">
+        <div class="table-heading">
+            <h3>Riwayat Pengajuan Admin</h3>
+            <span>{{ $applications->total() }} data</span>
+        </div>
         <table class="app-table">
             <thead>
                 <tr>

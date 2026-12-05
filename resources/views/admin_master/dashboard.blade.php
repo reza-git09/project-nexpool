@@ -74,6 +74,9 @@
     <div class="application-number">
         {{ $totalPengajuan }}
     </div>
+    <a class="application-link" href="{{ route('admin.master.applications.index') }}">
+        Tinjau Pengajuan <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
 </div>
 
 <div class="revenue-card">
@@ -194,6 +197,7 @@
         padding: 20px;
         border-radius: 13px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 18px;
         box-shadow: 0 3px 15px rgba(15,23,42,.05);
@@ -229,6 +233,22 @@
         font-weight: bold;
         color: #2563eb;
     }
+
+    .application-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 13px;
+        border: 1px solid #bfdbfe;
+        border-radius: 9px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .application-link:hover { background: #dbeafe; }
 
     .revenue-card {
         background: white;
@@ -304,6 +324,7 @@
         .revenue-filters label { flex: 1; min-width: 0; }
         .revenue-filters select { min-width: 0; width: 100%; }
         .revenue-chart-wrap { height: 250px; }
+        .application-link { width: 100%; justify-content: center; }
     }
 </style>
 @endpush

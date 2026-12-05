@@ -818,6 +818,7 @@
 
         }
 
+        @include('layout.partials.management-form-styles')
     </style>
 
     @include('layout.partials.sidebar-scroll')
@@ -829,7 +830,7 @@
 
     <!-- SIDEBAR -->
 
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
 
         <div class="logo">
 
@@ -1039,6 +1040,15 @@
 
             <div class="form-card">
 
+                <div class="form-card-header">
+                    <div class="form-card-icon">
+                        <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h3>Form Tambah Promo</h3>
+                        <p>Lengkapi detail diskon dan periode promo.</p>
+                    </div>
+                </div>
 
                 <form
                     action="{{ route('promo.store') }}"

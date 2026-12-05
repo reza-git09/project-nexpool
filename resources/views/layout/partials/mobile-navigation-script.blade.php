@@ -1,7 +1,7 @@
 <script>
     (() => {
         const initializeNavigation = () => {
-            const sidebar = document.getElementById('admin-sidebar');
+            const sidebar = document.getElementById('admin-sidebar') || document.querySelector('.sidebar');
             let toggle = document.querySelector('.sidebar-toggle');
             let backdrop = document.querySelector('.sidebar-backdrop');
             const main = document.querySelector('.main');

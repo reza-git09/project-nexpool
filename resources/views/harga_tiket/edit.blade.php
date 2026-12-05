@@ -701,6 +701,7 @@
                 width: 100%;
             }
         }
+        @include('layout.partials.management-form-styles')
     </style>
 
     @include('layout.partials.sidebar-scroll')
@@ -710,7 +711,7 @@
 
     <!-- SIDEBAR -->
 
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
 
         <div class="logo">
 

@@ -30,6 +30,9 @@
     .badge-rejected { background:#fee2e2; color:#991b1b; }
     .table-scroll { overflow-x:auto; }
     .pagination-wrapper { display:flex; justify-content:flex-end; padding:17px 20px; }
+    .table-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 20px; border-bottom:1px solid #eef2f7; }
+    .table-heading h2 { color:#172033; font-size:15px; }
+    .table-heading span { color:#64748b; font-size:12px; white-space:nowrap; }
     .alert { padding:13px 16px; border-radius:9px; margin-bottom:17px; font-size:13px; }
     .alert-success { background:#d1fae5; color:#065f46; }
     .alert-danger { background:#fee2e2; color:#991b1b; }
@@ -55,6 +58,7 @@
     .reject-confirm-card p { color:#64748b; font-size:13px; line-height:1.6; }
     .reject-confirm-card strong { color:#334155; }
     @media(max-width:600px) {
+        .table-heading { align-items:flex-start; flex-direction:column; }
         .detail-list { grid-template-columns:1fr; gap:5px; }
         .detail-list dd { margin-bottom:9px; }
         .modal-actions { justify-content:stretch; }
@@ -96,6 +100,10 @@
     </div>
 
     <div class="table-container">
+        <div class="table-heading">
+            <h2>Daftar Pengajuan Admin</h2>
+            <span>{{ $applications->total() }} data pengajuan</span>
+        </div>
         <div class="table-scroll">
             <table class="app-table">
                 <thead>

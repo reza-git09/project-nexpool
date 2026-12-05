@@ -709,6 +709,7 @@
                 width: 100%;
             }
         }
+        @include('layout.partials.management-form-styles')
     </style>
 
     @include('layout.partials.sidebar-scroll')
@@ -923,6 +924,7 @@
                             <h3>
                                 Form Edit Fasilitas
                             </h3>
+                            <p>Perbarui informasi fasilitas kolam renang.</p>
 
                         </div>
 

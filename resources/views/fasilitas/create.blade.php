@@ -731,6 +731,7 @@
                 width: 100%;
             }
         }
+        @include('layout.partials.management-form-styles')
     </style>
 
     @include('layout.partials.sidebar-scroll')
@@ -936,9 +937,10 @@
 
                         </div>
 
-                        <h3>
-                            Form Tambah Fasilitas
-                        </h3>
+                        <div>
+                            <h3>Form Tambah Fasilitas</h3>
+                            <p>Lengkapi informasi fasilitas kolam renang.</p>
+                        </div>
 
                     </div>
 

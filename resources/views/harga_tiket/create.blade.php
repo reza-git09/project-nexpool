@@ -506,6 +506,7 @@
                 width: 100%;
             }
         }
+        @include('layout.partials.management-form-styles')
     </style>
     @include('layout.partials.sidebar-scroll')
 </head>
@@ -514,7 +515,7 @@
 
     <!-- ================= SIDEBAR ================= -->
 
-    <aside class="sidebar">
+    <aside id="admin-sidebar" class="sidebar" aria-label="Navigasi utama">
 
         <div class="logo">
 
@@ -728,7 +729,7 @@
 
             <!-- FORM CARD -->
 
-            <div class="form-card">
+            <div class="form-card form-card--sectioned">
 
                 <div class="form-header">
 
